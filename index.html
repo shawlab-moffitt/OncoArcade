@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OncoArcade: educational games for cancer biology and immunology</title>
+<meta name="description" content="OncoArcade is a collection of free browser games that teach cancer biology, immunology and cell biology.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/oncoarcade.css">
+<style>
+.hero{padding:56px 20px 28px;text-align:center;background:radial-gradient(ellipse at top,#2a1d5c 0%,transparent 60%)}
+.hero img{width:72px;height:72px}
+.hero h1{font-size:clamp(34px,7vw,58px);margin:10px 0 6px;letter-spacing:1px;font-weight:900}
+.hero p{color:var(--muted);max-width:620px;margin:0 auto;font-size:16px}
+.wrap{max-width:1150px;margin:0 auto;padding:10px 18px 40px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0}
+.controls input{flex:1 1 220px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--text);font:inherit}
+.tag{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:5px 11px;font-size:13px;color:var(--muted)}
+.tag.on{background:var(--accent);border-color:var(--accent);color:#120a2a;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.card{position:relative;display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;text-decoration:none;color:var(--text);transition:transform .12s,border-color .12s}
+a.card:hover{transform:translateY(-3px);border-color:var(--accent)}
+.card .emoji{font-size:40px;line-height:1}
+.card h2{margin:4px 0 0;font-size:19px}
+.card p{margin:0;color:#c9d1ea;font-size:14px;flex:1}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--muted)}
+.meta span{border:1px solid var(--line);border-radius:99px;padding:2px 8px}
+.bar{height:6px;border-radius:9px;background:#0f1528;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.prog{font-size:12px;color:var(--muted)}
+.badge{position:absolute;top:14px;right:14px;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--accent2);color:#06202a}
+.card.soon{opacity:.5}
+.card.soon .badge{background:var(--line);color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:30px}
+.about{margin-top:34px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.about h3{margin:0 0 6px;font-size:15px}
+.about p{margin:0;color:var(--muted);font-size:14px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<section class="hero">
+  <img src="assets/favicon.svg" alt="">
+  <h1 class="oa-gradient">OncoArcade</h1>
+  <p>Free browser games that teach cancer biology, immunology and cell biology, built from the primary literature. No installs and no logins.</p>
+</section>
+
+<main class="wrap">
+  <div class="controls">
+    <input id="q" type="search" placeholder="Search games…" aria-label="Search games">
+    <div id="tags" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <section class="about">
+    <div class="oa-panel"><h3>🎓 For learners</h3><p>Each game teaches one core concept through play. Your progress is saved in this browser.</p></div>
+    <div class="oa-panel"><h3>📄 Evidence-based</h3><p>Games link to the landmark papers behind their content, so you can read further.</p></div>
+    <div class="oa-panel"><h3>🧑‍🏫 For teachers</h3><p>Everything runs as static HTML. Project it in class or share a link to a single game.</p></div>
+  </section>
+</main>
+
+<footer>OncoArcade · open source (MIT) · games are teaching simplifications, not clinical guidance.</footer>
+
+<script src="games.js"></script>
+<script>
+"use strict";
+const games=(window.ONCOARCADE_GAMES||[]).slice().sort((a,b)=>(a.status==="soon")-(b.status==="soon")||String(b.added).localeCompare(String(a.added)));
+const allTopics=[...new Set(games.flatMap(g=>g.topics||[]))].sort();
+let topic=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function progress(id){try{return JSON.parse(localStorage.getItem("oncoarcade.progress."+id))}catch(e){return null}}
+function render(){
+  const q=document.getElementById("q").value.trim().toLowerCase();
+  const list=games.filter(g=>(!topic||(g.topics||[]).includes(topic))&&(!q||[g.title,g.tagline,...(g.topics||[])].join(" ").toLowerCase().includes(q)));
+  document.getElementById("tags").innerHTML=allTopics.map(t=>`<button class="tag${t===topic?" on":""}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
+  document.getElementById("grid").innerHTML=list.length?list.map(g=>{
+    const live=g.status!=="soon", p=live&&progress(g.id);
+    const isNew=live&&g.added&&(Date.now()-Date.parse(g.added))<1000*60*60*24*45;
+    const inner=`${live?(isNew?'<span class="badge">NEW</span>':""):'<span class="badge">COMING SOON</span>'}
+      <div class="emoji">${esc(g.emoji||"🎮")}</div><h2>${esc(g.title)}</h2><p>${esc(g.tagline||"")}</p>
+      <div class="meta">${(g.topics||[]).map(t=>`<span>${esc(t)}</span>`).join("")}${g.level?`<span>${esc(g.level)}</span>`:""}${g.minutes?`<span>~${esc(g.minutes)} min</span>`:""}</div>
+      ${p&&p.pct!=null?`<div class="bar"><i style="width:${Math.max(0,Math.min(100,+p.pct))}%"></i></div><div class="prog">Your progress: ${+p.pct}%${p.score!=null?` · score ${+p.score}`:""}</div>`:""}`;
+    return live?`<a class="card" href="games/${encodeURIComponent(g.id)}/">${inner}</a>`:`<div class="card soon" aria-disabled="true">${inner}</div>`;
+  }).join(""):`<div class="empty">No games match. Try another search.</div>`;
+}
+document.getElementById("q").addEventListener("input",render);
+document.getElementById("tags").addEventListener("click",e=>{const b=e.target.closest(".tag");if(!b)return;topic=topic===b.dataset.t?null:b.dataset.t;render();});
+render();
+</script>
+</body>
+</html>

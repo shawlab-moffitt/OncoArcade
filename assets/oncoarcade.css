@@ -1,0 +1,21 @@
+/* OncoArcade shared theme.
+   The landing page and the game template use it. Games may also stay fully self-contained. */
+:root{
+  --bg:#0b1020; --panel:#131a2e; --panel2:#1a2340; --line:#2a3558;
+  --text:#e8ecf8; --muted:#97a2c4; --accent:#a78bfa; --accent2:#22d3ee;
+  --good:#4ade80; --bad:#f87171; --warn:#fbbf24;
+  --radius:14px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--font)}
+a{color:#9fb6ff}
+button{font:inherit;color:inherit;cursor:pointer}
+.oa-btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 14px;font-size:14px;text-decoration:none;color:var(--text);display:inline-block}
+.oa-btn:hover{border-color:var(--accent)}
+.oa-btn.primary{background:var(--accent);border-color:var(--accent);color:#120a2a;font-weight:700}
+.oa-panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.oa-topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#121a33,#1b1440)}
+.oa-home{color:var(--muted);text-decoration:none;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.oa-home:hover{color:var(--text);border-color:var(--accent)}
+.oa-gradient{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}

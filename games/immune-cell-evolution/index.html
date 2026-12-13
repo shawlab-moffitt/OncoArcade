@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Immune Cell Evolution</title>
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<meta name="description" content="Start as a hematopoietic stem cell and unlock immune lineages by choosing transcription factors and cytokines.">
+<style>
+:root{
+  --bg:#0b1020; --panel:#131a2e; --panel2:#1a2340; --line:#2a3558; --text:#e8ecf8; --muted:#97a2c4;
+  --tf:#7c9cff; --cyto:#ffb454; --sig:#5fd3a4; --special:#ff6b9a;
+  --good:#4ade80; --bad:#f87171; --accent:#a78bfa;
+  --stem:#e2e8f0; --myeloid:#fb923c; --ery:#ef4444; --dc:#2dd4bf; --b:#60a5fa; --t:#4ade80; --th:#a3e635; --ilc:#c084fc; --nk:#f472b6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px 18px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#121a33,#1b1440)}
+header h1{font-size:20px;margin:0;letter-spacing:.3px}
+.home{color:var(--muted);text-decoration:none;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.home:hover{color:var(--text);border-color:var(--accent)}
+header h1 span{color:var(--accent)}
+.stats{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.stats b{color:var(--text)}
+.hbtns{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#120a2a;font-weight:700}
+.btn.primary:disabled{opacity:.4;cursor:not-allowed}
+main{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:14px;padding:14px;max-width:1500px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 0 10px}
+#cellCard .cellName{font-size:22px;font-weight:800;margin:2px 0}
+#cellCard .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);margin:0 4px 6px 0}
+.cellIcon{width:84px;height:84px;float:right;margin:0 0 6px 10px}
+.kv{font-size:13px;margin:6px 0;color:#c9d1ea}
+.kv b{color:var(--muted);font-weight:600}
+.ref{font-size:12px;color:var(--muted);margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.ref a{color:#9fb6ff}
+.mission{margin-top:12px;padding:10px;border-radius:10px;background:#1d1838;border:1px solid #3b2f6b;font-size:13px}
+.mission b{color:var(--accent)}
+.right{display:flex;flex-direction:column;gap:14px;min-width:0}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+#palette{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--panel2);border-radius:999px;padding:6px 12px;font-size:13.5px;user-select:none;transition:transform .08s}
+.chip:active{transform:scale(.96)}
+.chip.tf{border-color:#3c4f99}.chip.cyto{border-color:#7a5a22}.chip.sig{border-color:#226a52}.chip.special{border-color:#8a2f50}
+.chip.sel.tf{background:var(--tf);color:#0b1020;border-color:var(--tf);font-weight:700}
+.chip.sel.cyto{background:var(--cyto);color:#0b1020;border-color:var(--cyto);font-weight:700}
+.chip.sel.sig{background:var(--sig);color:#0b1020;border-color:var(--sig);font-weight:700}
+.chip.sel.special{background:var(--special);color:#0b1020;border-color:var(--special);font-weight:700}
+.chip.hinted{box-shadow:0 0 0 3px #fde04788}
+#factorInfo{min-height:40px;font-size:13px;color:#c9d1ea;margin-top:10px;padding:8px 10px;background:#0f1528;border-radius:8px;border:1px solid var(--line)}
+#factorInfo b{color:var(--text)}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.selCount{font-size:12px;color:var(--muted);margin-left:auto}
+#feedback{margin-top:12px;border-radius:10px;padding:10px 12px;font-size:14px;display:none}
+#feedback.good{display:block;background:#0f2a1c;border:1px solid #1f6b43}
+#feedback.bad{display:block;background:#2a1215;border:1px solid #7a2a31}
+#feedback.info{display:block;background:#141d3a;border:1px solid #33447a}
+#feedback.wow{display:block;background:#2a1030;border:1px solid #8a2f70}
+.paths{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pathPill{font-size:12px;padding:3px 9px;border-radius:99px;background:#0f1528;border:1px solid var(--line);color:var(--muted)}
+.pathPill.done{color:var(--text);border-color:#3d5a3d}
+#treeWrap{overflow:auto;max-height:560px;border-radius:10px;background:#0a0f1e;border:1px solid var(--line)}
+#tree text{font-size:11.5px;fill:var(--text);pointer-events:none;paint-order:stroke;stroke:#0a0f1e;stroke-width:4px;stroke-linejoin:round}
+#tree .node{cursor:pointer}
+#tree .node.locked{cursor:default}
+#tree .lbl.locked{fill:#4b5578}
+.tf-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.hero{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px}
+.hero b{color:var(--tf);font-size:15px}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.open{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:820px;width:100%;max-height:88vh;overflow:auto;padding:18px}
+.modal h3{margin:0 0 10px}
+.codexGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.codexItem{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12.5px}
+.codexItem.locked{opacity:.35}
+.codexItem h4{margin:0 0 4px;font-size:14px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2b1f55;border:1px solid var(--accent);padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:20;max-width:90vw;text-align:center}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 16px 24px}
+footer a{color:#9fb6ff}
+@media (max-width:860px){main{grid-template-columns:1fr}.hbtns{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <a href="../../" class="home" title="Back to OncoArcade">◀ OncoArcade</a>
+  <h1>🧬 Immune Cell <span>Evolution</span></h1>
+  <div class="stats">
+    <div>Cells unlocked: <b id="sUnlocked">1</b>/<b id="sTotal">0</b></div>
+    <div>Score: <b id="sScore">0</b></div>
+    <div>Achievements: <b id="sAch">0</b></div>
+  </div>
+  <div class="hbtns">
+    <button class="btn" id="bHow">How to play</button>
+    <button class="btn" id="bTF">Key TFs</button>
+    <button class="btn" id="bCodex">Cell codex</button>
+    <button class="btn" id="bReset">Reset</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel" id="cellCard" aria-live="polite"></section>
+
+  <section class="right">
+    <div class="panel">
+      <h2>Your toolkit: pick the signals for the next fate</h2>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--tf)"></i>Transcription factor</span>
+        <span><i class="dot" style="background:var(--cyto)"></i>Cytokine / growth factor</span>
+        <span><i class="dot" style="background:var(--sig)"></i>Niche / receptor signal</span>
+        <span><i class="dot" style="background:var(--special)"></i>Experiment</span>
+      </div>
+      <div id="palette"></div>
+      <div id="factorInfo">Tap a factor to select it and read what it does.</div>
+      <div class="actions">
+        <button class="btn primary" id="bGo" disabled>Differentiate ▶</button>
+        <button class="btn" id="bClear">Clear</button>
+        <button class="btn" id="bHint">Hint (−10)</button>
+        <span class="selCount" id="selCount"></span>
+      </div>
+      <div id="feedback"></div>
+      <div class="paths" id="paths"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Hematopoietic tree: tap any unlocked cell to travel there</h2>
+      <div id="treeWrap"><svg id="tree"></svg></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  A teaching simplification: real fate choice depends on graded doses, timing and many more factors.
+  Key papers are listed on each cell card. Part of <a href="../../">OncoArcade</a>.
+</footer>
+
+<div class="modal" id="mHow"><div class="box">
+  <h3>How to play</h3>
+  <p>You begin life as a <b>hematopoietic stem cell (HSC)</b> in the bone marrow. Every blood and immune cell comes from you.</p>
+  <ol>
+    <li>Pick a combination of <b>transcription factors</b> (blue), <b>cytokines</b> (orange) and <b>niche signals</b> (green) from your toolkit.</li>
+    <li>Press <b>Differentiate</b>. If the combination matches a real lineage program, you commit to that fate and unlock the new cell.</li>
+    <li>Wrong mixes get feedback. Some factors <b>antagonise</b> each other (PU.1 vs GATA1, T-bet vs GATA3, FOXP3 vs RORγt, Bcl6 vs Blimp-1). Choosing both stalls the cell.</li>
+    <li>Tap any unlocked cell in the tree to travel back and explore another branch. Real differentiation is mostly one-way; the game lets you rewind.</li>
+    <li>Complete <b>missions</b> for bonus points and find the hidden <b>experiments</b> (reprogramming tricks from landmark papers) for achievements.</li>
+  </ol>
+  <p>Scoring: each new cell is worth up to <b>100</b> points. Every wrong attempt or hint at that cell takes 10 off its reward (1 mistake → 90, 2 → 80 … minimum 0). Reaching a mission target adds +150.</p>
+  <button class="btn primary" data-close>Let's differentiate</button>
+</div></div>
+
+<div class="modal" id="mTF"><div class="box">
+  <h3>The six headline transcription factors</h3>
+  <div class="tf-hero" id="heroes"></div>
+  <p style="font-size:13px;color:var(--muted)">Master regulators rarely act alone: they work in networks, cross-inhibit rival programs and are tuned by cytokine signals via STAT proteins.</p>
+  <button class="btn primary" data-close>Close</button>
+</div></div>
+
+<div class="modal" id="mCodex"><div class="box">
+  <h3>Cell codex</h3>
+  <div class="codexGrid" id="codexGrid"></div>
+  <h3 style="margin-top:16px">Achievements</h3>
+  <div id="achList" class="codexGrid"></div>
+  <p><button class="btn primary" data-close>Close</button></p>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============ FACTORS ============ */
+const F = {
+  // transcription factors
+  PU1lo:{n:"PU.1 (low)",t:"tf",d:"Low PU.1 dose keeps lymphoid options open and favours B cells. PU.1 dose is a fate dial (DeKoter & Singh 2000)."},
+  PU1hi:{n:"PU.1 (high)",t:"tf",d:"High PU.1 drives myeloid/macrophage genes. PU.1 is a pioneer factor that opens enhancers; it antagonises GATA1."},
+  GATA1:{n:"GATA1",t:"tf",d:"Erythroid/megakaryocyte master regulator (with FOG1). Also needed for eosinophils. Blocks PU.1."},
+  GATA2:{n:"GATA2",t:"tf",d:"Keeps early progenitors and HSCs going; later needed for mast cells and basophils."},
+  GATA3:{n:"GATA3",t:"tf",d:"Needed for early T-cell development, then the Th2 master regulator. Also drives ILC2s. Opposes T-bet."},
+  FOG1:{n:"FOG1",t:"tf",d:"Friend of GATA1; cofactor needed for erythroid and megakaryocyte development."},
+  KLF1:{n:"KLF1 (EKLF)",t:"tf",d:"Turns on β-globin and the red cell program."},
+  FLI1:{n:"FLI1",t:"tf",d:"ETS factor that pushes MEPs toward megakaryocytes."},
+  CEBPA:{n:"C/EBPα",t:"tf",d:"Required to form GMPs and granulocytes. With PU.1, it can even turn B cells into macrophages."},
+  CEBPE:{n:"C/EBPε",t:"tf",d:"Drives terminal neutrophil maturation and granule proteins."},
+  IRF8:{n:"IRF8",t:"tf",d:"Partners with PU.1 for monocytes and is essential for cDC1 and pDC development."},
+  IRF4:{n:"IRF4",t:"tf",d:"Needed for cDC2s, plasma cells, and helper subsets such as Th9 and Th17."},
+  KLF4:{n:"KLF4",t:"tf",d:"Downstream of IRF8; required for Ly6C-high monocytes and some cDC2s."},
+  MAFB:{n:"MAFB",t:"tf",d:"Locks in macrophage identity and turns off self-renewal programs."},
+  BATF3:{n:"BATF3",t:"tf",d:"AP-1 factor that keeps IRF8 high and is needed for cross-presenting cDC1 (Hildner 2008)."},
+  E22:{n:"E2-2 (TCF4)",t:"tf",d:"E-protein master regulator of plasmacytoid DCs, the type-I interferon factories."},
+  MITF:{n:"MITF",t:"tf",d:"Mast cell master regulator, acting with GATA2 and KIT signalling."},
+  IKAROS:{n:"Ikaros",t:"tf",d:"Zinc-finger factor needed for lymphoid priming; Ikaros-null mice lack B, NK and fetal T cells."},
+  E2A:{n:"E2A",t:"tf",d:"E-protein that switches on EBF1 and early B-cell genes."},
+  EBF1:{n:"EBF1",t:"tf",d:"Specifies B cells; EBF-null mice arrest before the pro-B stage (Lin & Grosschedl 1995)."},
+  PAX5:{n:"Pax5",t:"tf",d:"Locks in B-cell identity. Without Pax5, pro-B cells can still become T cells, NK cells or myeloid cells (Nutt 1999)."},
+  BCL6:{n:"Bcl6",t:"tf",d:"Repressor that drives germinal-centre B cells and T follicular helper cells. Opposes Blimp-1."},
+  BLIMP1:{n:"Blimp-1",t:"tf",d:"Plasma-cell master regulator. Represses Bcl6 and Pax5."},
+  BACH2:{n:"BACH2",t:"tf",d:"Favours memory B cells by restraining the plasma-cell fate."},
+  TCF1:{n:"TCF-1",t:"tf",d:"Induced by Notch in the thymus; switches on GATA3 and BCL11B. Also keeps memory and stem-like T cells."},
+  BCL11B:{n:"BCL11B",t:"tf",d:"T-lineage commitment factor. It appears at DN2 and shuts off NK/myeloid options. Deleting it turns T cells NK-like (Li 2010)."},
+  RUNX3:{n:"RUNX3",t:"tf",d:"Silences CD4 and drives the CD8 cytotoxic program. Opposes ThPOK."},
+  THPOK:{n:"ThPOK",t:"tf",d:"Zinc-finger factor that commits double-positive thymocytes to CD4 (He 2005)."},
+  PLZF:{n:"PLZF",t:"tf",d:"Gives iNKT cells (and ILC precursors) their innate-like effector program."},
+  SOX13:{n:"SOX13",t:"tf",d:"HMG factor that favours γδ over αβ T cells."},
+  TBET:{n:"T-bet",t:"tf",d:"Master regulator of Th1, ILC1 and effector CD8 programs; turns on IFN-γ. Opposes GATA3 (Szabo 2000)."},
+  EOMES:{n:"Eomes",t:"tf",d:"T-box partner of T-bet; drives NK maturation and CD8 memory/cytotoxicity."},
+  FOXP3:{n:"FOXP3",t:"tf",d:"Treg master regulator. Mutations cause IPEX/scurfy autoimmunity. Binds and inhibits RORγt."},
+  RORGT:{n:"RORγt",t:"tf",d:"Master regulator of Th17, ILC3 and LTi cells; turns on IL-17 and IL-23R (Ivanov 2006)."},
+  AHR:{n:"AhR",t:"tf",d:"Senses dietary and microbial ligands; drives IL-22 (Th22, ILC3)."},
+  ID2:{n:"Id2",t:"tf",d:"Blocks E-proteins, which stops B/T programs and allows ILC and NK fates."},
+  NFIL3:{n:"NFIL3",t:"tf",d:"Required for the common ILC progenitor and for NK cells."},
+  // cytokines
+  SCF:{n:"SCF",t:"cyto",d:"Stem cell factor (KIT ligand): survival and proliferation of HSCs, progenitors and mast cells."},
+  FLT3L:{n:"Flt3L",t:"cyto",d:"Flt3 ligand: expands multipotent progenitors and is the key DC growth factor."},
+  TPO:{n:"TPO",t:"cyto",d:"Thrombopoietin: keeps HSCs quiescent and drives megakaryocytes/platelets."},
+  IL3:{n:"IL-3",t:"cyto",d:"Multi-lineage myeloid growth factor; supports basophils and mast cells."},
+  IL7:{n:"IL-7",t:"cyto",d:"Essential lymphoid cytokine for CLPs, pro-B cells (mouse) and thymocytes."},
+  EPO:{n:"EPO",t:"cyto",d:"Erythropoietin from the kidney; drives red cell production."},
+  GCSF:{n:"G-CSF",t:"cyto",d:"Granulocyte colony-stimulating factor; the main neutrophil growth factor."},
+  MCSF:{n:"M-CSF",t:"cyto",d:"CSF-1: monocyte and macrophage survival and differentiation."},
+  GMCSF:{n:"GM-CSF",t:"cyto",d:"Granulocyte-macrophage CSF; with IL-4 it turns monocytes into dendritic-like cells."},
+  IL5:{n:"IL-5",t:"cyto",d:"Eosinophil growth and survival factor."},
+  IL4:{n:"IL-4",t:"cyto",d:"Th2-polarising cytokine; signals through STAT6 to induce GATA3."},
+  IL2:{n:"IL-2",t:"cyto",d:"T-cell growth factor; STAT5 signal essential for Treg maintenance and effector CD8 cells."},
+  IL6:{n:"IL-6",t:"cyto",d:"STAT3 cytokine. With TGF-β it flips naive T cells from Treg toward Th17 (Bettelli 2006)."},
+  IL12:{n:"IL-12",t:"cyto",d:"Made by DCs/macrophages; STAT4 drives Th1 and ILC1 (Hsieh 1993)."},
+  IL15:{n:"IL-15",t:"cyto",d:"Survival signal for NK cells and memory CD8 T cells."},
+  IL21:{n:"IL-21",t:"cyto",d:"Tfh-made cytokine; supports Tfh, germinal-centre B cells and plasma cells."},
+  IL23:{n:"IL-23",t:"cyto",d:"Stabilises Th17 and activates ILC3s (Cua 2003)."},
+  IL33:{n:"IL-33",t:"cyto",d:"Epithelial alarmin that activates ILC2s."},
+  TGFB:{n:"TGF-β",t:"cyto",d:"Context switch: alone (+IL-2) gives Tregs, +IL-6 gives Th17, +IL-4 gives Th9."},
+  TNF:{n:"TNF-α",t:"cyto",d:"Inflammatory cytokine; with IL-6 it helps induce Th22 cells."},
+  BAFF:{n:"BAFF",t:"cyto",d:"B-cell activating factor; survival signal for maturing B cells."},
+  // niche / receptor
+  NOTCH:{n:"Notch (DLL4)",t:"sig",d:"Thymic epithelial DLL4 activates Notch1, which specifies T cells and suppresses B-cell fate (Radtke 1999)."},
+  PRETCR:{n:"pre-TCR signal",t:"sig",d:"β-selection: a working TCRβ chain pairs with pre-Tα, triggering proliferation and progression to CD4+CD8+."},
+  GDTCR:{n:"γδ TCR signal",t:"sig",d:"Strong γδ TCR signalling diverts DN thymocytes into the γδ lineage."},
+  MHC1:{n:"TCR + MHC-I",t:"sig",d:"Positive selection on MHC class I favours the CD8 fate."},
+  MHC2:{n:"TCR + MHC-II",t:"sig",d:"Positive selection on MHC class II favours the CD4 fate."},
+  CD1D:{n:"TCR + CD1d-lipid",t:"sig",d:"Selection by CD1d presenting glycolipids on other thymocytes produces iNKT cells."},
+  CD40L:{n:"CD40L (T help)",t:"sig",d:"Helper T-cell signal to B cells; supports germinal centres and memory."},
+  // experiments
+  DELBCL11B:{n:"✂ Delete BCL11B",t:"special",d:"Genetic experiment: conditional Bcl11b knockout in committed T cells."},
+};
+
+/* ============ CELLS ============ */
+const L = {stem:"var(--stem)",my:"var(--myeloid)",ery:"var(--ery)",dc:"var(--dc)",b:"var(--b)",t:"var(--t)",th:"var(--th)",ilc:"var(--ilc)",nk:"var(--nk)"};
+const C = [
+ {id:"HSC",n:"Hematopoietic stem cell",p:null,lin:"stem",loc:"Bone marrow niche",mk:"Lin− Sca-1+ c-Kit+ CD150+ CD48− (mouse); CD34+ CD38− CD90+ (human)",
+  d:"Self-renewing and multipotent: a single HSC can rebuild the entire blood system. Most of the time it sits quiet, kept dormant by TPO and niche signals.",
+  ref:["Till & McCulloch 1961","10.2307/3570892"],extra:{TPO:"TPO keeps HSCs quiescent: you stay a stem cell. Add signals that push proliferation and Flt3 up instead."}},
+ {id:"MPP",n:"Multipotent progenitor (MPP/LMPP)",p:"HSC",req:["SCF","FLT3L"],lin:"stem",loc:"Bone marrow",mk:"LSK Flt3+",
+  d:"Has lost long-term self-renewal but keeps multiple fates. Flt3-high LMPPs keep lymphoid and myeloid potential but lose most erythroid/megakaryocyte potential.",
+  ref:["Adolfsson et al. 2005","10.1016/j.cell.2005.02.013"]},
+ {id:"CMP",n:"Common myeloid progenitor",p:"MPP",req:["GATA2","IL3"],lin:"my",loc:"Bone marrow",mk:"Lin− c-Kit+ Sca-1− CD34+ FcγR-lo",
+  d:"Gives rise to all myeloid and erythroid cells via GMPs and MEPs. Single-cell studies show many 'CMPs' are already biased toward one fate.",
+  ref:["Akashi et al. 2000","10.1038/35004599"]},
+ {id:"CLP",n:"Common lymphoid progenitor",p:"MPP",req:["IKAROS","PU1lo","IL7"],lin:"t",loc:"Bone marrow",mk:"Lin− IL-7Rα+ Sca-1lo c-Kitlo",
+  d:"Source of B, T, NK and innate lymphoid cells. IL-7 signalling and low-to-moderate PU.1 keep it on the lymphoid path.",
+  ref:["Kondo, Weissman & Akashi 1997","10.1016/s0092-8674(00)80453-5"],extra:{PU1hi:"High PU.1 is a myeloid signal. Lymphoid progenitors need a lower PU.1 dose."}},
+ {id:"MEP",n:"Megakaryocyte–erythroid progenitor",p:"CMP",req:["GATA1","FOG1"],lin:"ery",loc:"Bone marrow",mk:"Lin− c-Kit+ Sca-1− CD34− FcγR−",
+  d:"GATA1 with its cofactor FOG1 turns on erythroid and megakaryocyte genes and switches off PU.1.",
+  ref:["Pevny et al. 1991","10.1038/349257a0"]},
+ {id:"GMP",n:"Granulocyte–monocyte progenitor",p:"CMP",req:["CEBPA","PU1hi"],lin:"my",loc:"Bone marrow",mk:"Lin− c-Kit+ Sca-1− CD34+ FcγR-hi",
+  d:"C/EBPα and PU.1 cooperate here. The balance between them, plus GFI1 and IRF8, then decides neutrophil vs monocyte vs DC.",
+  ref:["Zhang et al. 1997","10.1073/pnas.94.2.569"]},
+ {id:"RBC",n:"Erythrocyte",p:"MEP",req:["KLF1","EPO"],lin:"ery",loc:"Blood",mk:"Ter119+ (mouse), CD235a+ (human), no nucleus",
+  d:"Carries oxygen. Not an immune cell, but born from the same tree. It ejects its nucleus and fills with haemoglobin.",
+  ref:["Orkin & Zon 2008","10.1016/j.cell.2008.01.025"]},
+ {id:"MK",n:"Megakaryocyte → platelets",p:"MEP",req:["FLI1","TPO"],lin:"ery",loc:"Bone marrow → blood",mk:"CD41+ CD42b+, polyploid",
+  d:"Giant polyploid cell that sheds thousands of platelets for clotting. Some HSCs are platelet-biased from the start.",
+  ref:["Sanjuan-Pla et al. 2013","10.1038/nature12495"]},
+ {id:"NEU",n:"Neutrophil",p:"GMP",req:["CEBPE","GCSF"],lin:"my",loc:"Blood → infected tissue",mk:"Ly6G+ CD11b+ (mouse); CD15+ CD16+ (human)",
+  d:"The most abundant white blood cell, and the first responder. It kills microbes with granules, ROS and NETs.",
+  ref:["Zhang et al. 1997","10.1073/pnas.94.2.569"]},
+ {id:"EOS",n:"Eosinophil",p:"GMP",req:["GATA1","IL5"],lin:"my",loc:"Blood, gut, lung",mk:"Siglec-F+ (mouse), CCR3+",
+  d:"Fights helminths and drives allergic inflammation. Deleting a GATA1 enhancer site removes eosinophils selectively.",
+  ref:["Yu et al. 2002","10.1084/jem.20020656"]},
+ {id:"BASO",n:"Basophil",p:"GMP",req:["GATA2","IL3"],lin:"my",loc:"Blood",mk:"FcεRI+ CD49b+ c-Kit−",
+  d:"Rare granulocyte that releases histamine and IL-4, helping start type-2 immunity.",
+  ref:["Iwasaki & Akashi 2007","10.1016/j.immuni.2007.06.004"]},
+ {id:"MAST",n:"Mast cell",p:"GMP",req:["MITF","SCF"],lin:"my",loc:"Skin, mucosa",mk:"c-Kit+ FcεRI+",
+  d:"Tissue-resident sentinel. IgE cross-linking triggers degranulation in allergy and anaphylaxis.",
+  ref:["Iwasaki & Akashi 2007","10.1016/j.immuni.2007.06.004"]},
+ {id:"MONO",n:"Monocyte",p:"GMP",req:["IRF8","KLF4"],lin:"my",loc:"Blood",mk:"CD115+ Ly6C-hi/lo (mouse); CD14/CD16 (human)",
+  d:"Circulates, then enters tissues to become macrophages or DC-like cells. Classical and non-classical subsets differ.",
+  ref:["Gordon & Taylor 2005","10.1038/nri1733"]},
+ {id:"MAC",n:"Macrophage",p:"MONO",req:["MAFB","MCSF"],lin:"my",loc:"Tissues",mk:"F4/80+ CD64+ MerTK+",
+  d:"Phagocyte and tissue caretaker. Many tissue macrophages (such as microglia) actually come from yolk-sac precursors, not adult HSCs.",
+  ref:["Ginhoux et al. 2010","10.1126/science.1194637"]},
+ {id:"MODC",n:"Monocyte-derived DC",p:"MONO",req:["GMCSF","IL4"],lin:"dc",loc:"Inflamed tissue",mk:"CD11c+ MHC-II+ CD64+",
+  d:"In inflammation, monocytes can become DC-like antigen-presenting cells. In the lab: GM-CSF + IL-4.",
+  ref:["Merad et al. 2013","10.1146/annurev-immunol-020711-074950"]},
+ {id:"CDP",n:"Common DC progenitor",p:"GMP",req:["IRF8","FLT3L"],lin:"dc",loc:"Bone marrow",mk:"Lin− CD115+ Flt3+ c-Kit-lo",
+  d:"Flt3L-dependent progenitor of conventional and plasmacytoid DCs.",
+  ref:["Merad et al. 2013","10.1146/annurev-immunol-020711-074950"]},
+ {id:"CDC1",n:"cDC1 (CD8α+/XCR1+ DC)",p:"CDP",req:["BATF3","IRF8"],lin:"dc",loc:"Lymphoid tissue",mk:"XCR1+ CD8α+/CD103+ (mouse); CD141+ (human)",
+  d:"Expert at cross-presentation: it shows viral and tumour antigens to CD8 T cells.",
+  ref:["Hildner et al. 2008","10.1126/science.1164206"]},
+ {id:"CDC2",n:"cDC2 (CD11b+ DC)",p:"CDP",req:["IRF4","KLF4"],lin:"dc",loc:"Lymphoid tissue, barriers",mk:"CD11b+ SIRPα+ (mouse); CD1c+ (human)",
+  d:"Primes CD4 T cells and steers Th2 and Th17 responses.",
+  ref:["Merad et al. 2013","10.1146/annurev-immunol-020711-074950"]},
+ {id:"PDC",n:"Plasmacytoid DC",p:"CDP",req:["E22","FLT3L"],lin:"dc",loc:"Blood, lymphoid tissue",mk:"Siglec-H+ BST2+ (mouse); CD123+ (human)",
+  d:"Pumps out type-I interferon against viruses. Some pDCs also come from lymphoid progenitors.",
+  ref:["Merad et al. 2013","10.1146/annurev-immunol-020711-074950"]},
+ {id:"PROB",n:"Pro-B cell",p:"CLP",req:["E2A","EBF1"],lin:"b",loc:"Bone marrow",mk:"B220+ CD19+ c-Kit+",
+  d:"E2A switches on EBF1, which starts the B program and immunoglobulin heavy-chain rearrangement.",
+  ref:["Lin & Grosschedl 1995","10.1038/376263a0"],extra:{NOTCH:"Notch pushes lymphoid progenitors toward T cells and represses the B program."}},
+ {id:"NAIVEB",n:"Naive B cell",p:"PROB",req:["PAX5","BAFF"],lin:"b",loc:"Spleen, lymph nodes",mk:"IgM+ IgD+ CD19+",
+  d:"Pax5 commits the cell to B lineage for good and represses other options. BAFF keeps the mature B cell alive.",
+  ref:["Nutt et al. 1999","10.1038/44076"],extra:{NOTCH:"Pax5 has committed this cell: Notch cannot turn it into a T cell any more. Without Pax5 it could!"}},
+ {id:"GCB",n:"Germinal-centre B cell",p:"NAIVEB",req:["BCL6","IL21"],lin:"b",loc:"Germinal centre",mk:"GL7+ Fas+",
+  d:"Mutates its antibody genes (somatic hypermutation) and competes for Tfh help, so affinity improves.",
+  ref:["Johnston et al. 2009","10.1126/science.1175870"]},
+ {id:"PC",n:"Plasma cell",p:"GCB",req:["BLIMP1","IRF4"],lin:"b",loc:"Bone marrow, gut",mk:"CD138+ (Syndecan-1), B220-lo",
+  d:"An antibody factory. Blimp-1 shuts down Bcl6 and Pax5 and turns on secretion.",
+  ref:["Shapiro-Shelef et al. 2003","10.1016/s1074-7613(03)00267-x"]},
+ {id:"MEMB",n:"Memory B cell",p:"GCB",req:["BACH2","CD40L"],lin:"b",loc:"Spleen, blood",mk:"CD27+ (human), CD80/PD-L2 (mouse)",
+  d:"Long-lived cell that remembers. It responds faster and stronger on re-infection.",
+  ref:["Johnston et al. 2009","10.1126/science.1175870"]},
+ {id:"ETP",n:"Early thymic progenitor (DN1)",p:"CLP",req:["NOTCH","TCF1"],lin:"t",loc:"Thymus",mk:"CD4− CD8− c-Kit-hi CD44+ CD25−",
+  d:"Has migrated to the thymus. DLL4–Notch1 signalling induces TCF-1, but the cell can still become myeloid, NK or DC.",
+  ref:["Radtke et al. 1999","10.1016/s1074-7613(00)80054-0"],extra:{PU1hi:"PU.1 is still present in ETPs. Without strong Notch, a high PU.1 dose diverts them to macrophages/DCs. Keep Notch on and switch PU.1 off."}},
+ {id:"DN2",n:"Committed T progenitor (DN2b→DN3)",p:"ETP",req:["GATA3","BCL11B"],lin:"t",loc:"Thymus",mk:"CD44+ CD25+ → CD44− CD25+",
+  d:"BCL11B switches on at DN2 and seals T-lineage commitment. PU.1, NK and DC options are shut down. GATA3 is essential too.",
+  ref:["Li, Leid & Rothenberg 2010","10.1126/science.1188989"]},
+ {id:"DP",n:"Double-positive thymocyte",p:"DN2",req:["PRETCR","TCF1"],lin:"t",loc:"Thymic cortex",mk:"CD4+ CD8+ TCRαβ-lo",
+  d:"After β-selection, the cell expands and rearranges TCRα. Then it faces positive and negative selection.",
+  ref:["Rothenberg et al. 2008","10.1038/nri2232"]},
+ {id:"GDT",n:"γδ T cell",p:"DN2",req:["GDTCR","SOX13"],lin:"t",loc:"Epithelia, skin, gut",mk:"TCRγδ+",
+  d:"Innate-like T cell that recognises stress ligands without classical MHC.",
+  ref:["Rothenberg et al. 2008","10.1038/nri2232"]},
+ {id:"CD4",n:"Naive CD4 T cell",p:"DP",req:["THPOK","MHC2"],lin:"th",loc:"Blood, lymph nodes",mk:"CD4+ CD8− CD62L+ CD44-lo",
+  d:"A helper. Its fate depends on the cytokines dendritic cells provide when it first meets its antigen.",
+  ref:["He et al. 2005","10.1038/nature03338"],extra:{RUNX3:"RUNX3 silences CD4 and pushes CD8. ThPOK and RUNX3 repress each other."}},
+ {id:"CD8",n:"Naive CD8 T cell",p:"DP",req:["RUNX3","MHC1"],lin:"t",loc:"Blood, lymph nodes",mk:"CD8+ CD4− CD62L+",
+  d:"A future killer. It recognises peptide on MHC-I, so it can find any infected or cancerous cell.",
+  ref:["Intlekofer et al. 2005","10.1038/ni1268"]},
+ {id:"INKT",n:"iNKT cell",p:"DP",req:["PLZF","CD1D"],lin:"nk",loc:"Liver, spleen",mk:"TCR Vα14-Jα18+, CD1d-tetramer+",
+  d:"Invariant TCR that sees lipids on CD1d. It fires off cytokines within hours.",
+  ref:["Savage et al. 2008","10.1016/j.immuni.2008.07.011"]},
+ {id:"TH1",n:"Th1 cell",p:"CD4",req:["TBET","IL12"],lin:"th",loc:"Sites of infection",mk:"IFN-γ+ CXCR3+",
+  d:"Fights intracellular microbes by making IFN-γ to activate macrophages. IL-12 → STAT4 → T-bet.",
+  ref:["Szabo et al. 2000","10.1016/s0092-8674(00)80702-3"]},
+ {id:"TH2",n:"Th2 cell",p:"CD4",req:["GATA3","IL4"],lin:"th",loc:"Mucosa, lymph nodes",mk:"IL-4+ IL-5+ IL-13+",
+  d:"Fights helminths and drives allergy. IL-4 → STAT6 → GATA3, which also blocks Th1.",
+  ref:["Zheng & Flavell 1997","10.1016/s0092-8674(00)80240-8"]},
+ {id:"TH17",n:"Th17 cell",p:"CD4",req:["RORGT","TGFB","IL6"],lin:"th",loc:"Gut, skin",mk:"IL-17A+ IL-17F+ IL-22+ CCR6+",
+  d:"Recruits neutrophils against extracellular bacteria and fungi; key in autoimmunity. IL-6 → STAT3 → RORγt, stabilised by IL-23.",
+  ref:["Ivanov et al. 2006","10.1016/j.cell.2006.07.035"]},
+ {id:"TREG",n:"Regulatory T cell (Treg)",p:"CD4",req:["FOXP3","TGFB","IL2"],lin:"th",loc:"Everywhere",mk:"CD4+ CD25+ FOXP3+",
+  d:"Keeps the peace by suppressing self-reactive and excess responses. TGF-β + IL-2 induce FOXP3; losing FOXP3 causes IPEX.",
+  ref:["Hori, Nomura & Sakaguchi 2003","10.1126/science.1079490"]},
+ {id:"TFH",n:"T follicular helper (Tfh)",p:"CD4",req:["BCL6","IL21"],lin:"th",loc:"B-cell follicles",mk:"CXCR5+ PD-1+ ICOS+",
+  d:"Helps germinal-centre B cells make high-affinity antibodies. Bcl6 drives it; Blimp-1 opposes it.",
+  ref:["Nurieva et al. 2009","10.1126/science.1176676"]},
+ {id:"TH9",n:"Th9 cell",p:"CD4",req:["IRF4","TGFB","IL4"],lin:"th",loc:"Mucosa",mk:"IL-9+",
+  d:"TGF-β plus IL-4 reprogram Th2-like cells to make IL-9. PU.1 and IRF4 drive the IL-9 gene.",
+  ref:["Veldhoen et al. 2008","10.1038/ni.1659"]},
+ {id:"TH22",n:"Th22 cell",p:"CD4",req:["AHR","IL6","TNF"],lin:"th",loc:"Skin",mk:"IL-22+ IL-17−",
+  d:"Makes IL-22 to protect the skin barrier. AhR is its key sensor and transcription factor.",
+  ref:["Zhu, Yamane & Paul 2010","10.1146/annurev-immunol-030409-101212"]},
+ {id:"CTL",n:"Effector CD8 (CTL)",p:"CD8",req:["TBET","IL2"],lin:"t",loc:"Infected tissue",mk:"Granzyme B+ Perforin+ KLRG1+",
+  d:"Kills infected and tumour cells with perforin and granzymes. High T-bet favours short-lived effectors.",
+  ref:["Intlekofer et al. 2005","10.1038/ni1268"]},
+ {id:"MEM8",n:"Memory CD8 T cell",p:"CD8",req:["EOMES","IL15"],lin:"t",loc:"Lymph nodes, tissues",mk:"CD127+ CD62L± KLRG1−",
+  d:"Lasts for years. Eomes and IL-15 keep it ready for a fast recall response.",
+  ref:["Pearce et al. 2003","10.1126/science.1090148"]},
+ {id:"NK",n:"Natural killer cell",p:"CLP",req:["EOMES","IL15"],lin:"nk",loc:"Blood, liver, spleen",mk:"NK1.1+ NKp46+ (mouse); CD56+ (human)",
+  d:"Innate killer that attacks cells missing MHC-I ('missing self'). T-bet and Eomes control its maturation.",
+  ref:["Gordon et al. 2012","10.1016/j.immuni.2011.11.016"]},
+ {id:"CHILP",n:"Common helper-like ILC progenitor",p:"CLP",req:["ID2","NFIL3"],lin:"ilc",loc:"Bone marrow, fetal liver",mk:"Lin− IL-7Rα+ α4β7+ Id2-hi",
+  d:"Id2 blocks E-proteins, so no T or B receptor is ever made. This progenitor seeds ILC1s, ILC2s and ILC3s.",
+  ref:["Klose et al. 2014","10.1016/j.cell.2014.03.030"]},
+ {id:"ILC1",n:"ILC1",p:"CHILP",req:["TBET","IL12"],lin:"ilc",loc:"Liver, gut",mk:"NKp46+ T-bet+ Eomes−",
+  d:"The innate mirror of Th1: makes IFN-γ against intracellular pathogens.",
+  ref:["Spits et al. 2013","10.1038/nri3365"]},
+ {id:"ILC2",n:"ILC2",p:"CHILP",req:["GATA3","IL33"],lin:"ilc",loc:"Lung, gut, skin",mk:"ST2+ KLRG1+ GATA3-hi",
+  d:"The innate mirror of Th2: makes IL-5 and IL-13 in response to alarmins.",
+  ref:["Spits et al. 2013","10.1038/nri3365"]},
+ {id:"ILC3",n:"ILC3 / LTi",p:"CHILP",req:["RORGT","IL23"],lin:"ilc",loc:"Gut, lymphoid tissue",mk:"RORγt+ NKp46± CCR6±",
+  d:"The innate mirror of Th17: makes IL-22 and IL-17. Fetal LTi cells build lymph nodes.",
+  ref:["Eberl et al. 2004","10.1038/ni1022"]},
+];
+const byId = Object.fromEntries(C.map(c=>[c.id,c]));
+C.forEach(c=>c.kids=C.filter(k=>k.p===c.id).map(k=>k.id));
+
+/* extra distractors per node (shown in palette) */
+const DISTRACT = {
+  HSC:["TPO","EPO","IL7","GATA1"], MPP:["PU1hi","GATA1","NOTCH"], CMP:["PU1lo","EPO","TPO"],
+  CLP:["PU1hi","NOTCH","GATA2"], MEP:["PU1hi","GCSF","IL3"], GMP:["GATA3","IL7","MCSF"],
+  MONO:["IRF8","FLT3L"], CDP:["KLF4","MCSF"], PROB:["NOTCH","PU1hi","IL7"], NAIVEB:["NOTCH","EBF1","CEBPA","PU1hi"],
+  GCB:["BCL6","IL4"], ETP:["PU1hi","MCSF","PAX5"], DN2:["NOTCH","PU1hi","DELBCL11B"], DP:["DELBCL11B","IL7"],
+  CD4:["IL23","STAT"], CD8:["IL12","GATA3"], CHILP:["IL4","IL6"], MAC:[]
+};
+/* mutual antagonisms */
+const ANTAG = [
+ ["PU1hi","GATA1","PU.1 and GATA1 bind and block each other. A cell expressing both high is stuck between macrophage and red cell programs."],
+ ["TBET","GATA3","T-bet and GATA3 cross-inhibit. A helper cell picks Th1 or Th2, not both."],
+ ["FOXP3","RORGT","FOXP3 physically binds RORγt and blocks it. Treg and Th17 are reciprocal fates (Bettelli 2006)."],
+ ["BCL6","BLIMP1","Bcl6 and Blimp-1 repress each other: germinal-centre B/Tfh vs plasma cell/effector (Johnston 2009)."],
+ ["THPOK","RUNX3","ThPOK and RUNX3 repress each other. A thymocyte commits to CD4 or CD8."],
+ ["PAX5","NOTCH","Notch and Pax5 pull in opposite directions: T vs B. Pax5 represses Notch1."],
+ ["MHC1","MHC2","A thymocyte is positively selected on one MHC class. Pick one."],
+ ["PU1hi","PU1lo","PU.1 is one gene: choose a dose, low or high."],
+];
+/* hidden experiments */
+const EXPERIMENTS = [
+ {at:"NAIVEB",req:["CEBPA","PU1hi"],id:"transB",title:"Transdifferentiation! B cell → macrophage",
+  text:"Forced C/EBPα (with endogenous PU.1) converts committed B cells into macrophages, so lineage identity can be rewritten (Xie, Ye, Feng & Graf 2004).",doi:"10.1016/s0092-8674(04)00419-2"},
+ {at:"DP",req:["DELBCL11B"],id:"itnk",title:"Reprogramming! T cell → NK-like killer",
+  text:"Deleting Bcl11b from committed T cells makes them lose T identity and become NK-like 'ITNK' cells (Li et al. 2010).",doi:"10.1126/science.1188063"},
+ {at:"DN2",req:["DELBCL11B"],id:"itnk2",title:"Commitment failure! Stuck at DN2a",
+  text:"Without BCL11B, DN2 thymocytes cannot complete T-lineage commitment and keep NK-like potential (Li, Leid & Rothenberg 2010; Ikawa et al. 2010).",doi:"10.1126/science.1188989"},
+ {at:"PROB",req:["NOTCH"],id:"pax5",title:"Lineage switch! Early B → T",
+  text:"Until Pax5 locks in B identity, Notch signalling can push early B-lineage cells toward T cells. Pax5-deficient pro-B cells stay multipotent (Nutt et al. 1999).",doi:"10.1038/44076"},
+ {at:"CD4",req:["FOXP3","TGFB","IL6"],id:"plastic",title:"Plasticity! Treg ↔ Th17 tug-of-war",
+  text:"TGF-β induces FOXP3, but IL-6 flips the balance to RORγt. Swap FOXP3 for RORγt to make Th17, or IL-6 for IL-2 to make Treg (Bettelli 2006).",doi:"10.1038/nature04753"},
+];
+const HEROES = [
+ ["PU.1","Myeloid vs lymphoid dial. High dose → macrophage, low → B cell. Shut off for T-cell commitment. Also helps Th9.","10.1126/science.288.5470.1439","DeKoter & Singh 2000"],
+ ["GATA3","Needed for early T cells, then the Th2 and ILC2 master regulator; antagonises T-bet.","10.1016/s0092-8674(00)80240-8","Zheng & Flavell 1997"],
+ ["BCL11B","T-lineage commitment checkpoint at DN2. Represses NK/myeloid genes for life.","10.1126/science.1188989","Li, Leid & Rothenberg 2010"],
+ ["T-bet","Th1, ILC1, CD8 effector and NK master regulator; drives IFN-γ.","10.1016/s0092-8674(00)80702-3","Szabo et al. 2000"],
+ ["FOXP3","Treg master regulator; mutation causes scurfy mice and IPEX syndrome.","10.1126/science.1079490","Hori, Nomura & Sakaguchi 2003"],
+ ["RORγt","Th17, ILC3 and LTi master regulator; drives IL-17 and IL-23R.","10.1016/j.cell.2006.07.035","Ivanov et al. 2006"],
+];
+
+/* ============ STATE ============ */
+const GAME_ID="immune-cell-evolution";
+const SAVE_KEY="oncoarcade."+GAME_ID+".save";
+let S = {cur:"HSC",unlocked:["HSC"],score:0,ach:[],tries:{},miss:{},mission:null,hinted:{}};
+let sel = new Set();
+function load(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s&&s.unlocked)S=Object.assign(S,s);if(!S.miss)S.miss={};}catch(e){}}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));
+  localStorage.setItem("oncoarcade.progress."+GAME_ID,JSON.stringify({pct:Math.round(100*S.unlocked.length/C.length),score:S.score,updated:Date.now()}));}catch(e){}}
+const $=id=>document.getElementById(id);
+const isUn=id=>S.unlocked.includes(id);
+
+/* ============ RENDER ============ */
+function cellSVG(c,size=84){
+  const col=getComputedStyle(document.documentElement).getPropertyValue(L[c.lin].slice(4,-1)).trim()||"#fff";
+  const r=size/2; let inner="";
+  const shape={stem:"stem",ery:c.id==="RBC"?"rbc":(c.id==="MK"?"mk":"blob"),my:["NEU","EOS","BASO"].includes(c.id)?"gran":(c.id==="MAC"||c.id==="MONO"?"mac":"blob"),dc:"dc",b:c.id==="PC"?"pc":"blob",t:"blob",th:"blob",ilc:"blob",nk:"gran"}[c.lin];
+  if(shape==="rbc") inner=`<circle cx="${r}" cy="${r}" r="${r*.82}" fill="${col}" opacity=".9"/><circle cx="${r}" cy="${r}" r="${r*.38}" fill="#0b1020" opacity=".35"/>`;
+  else if(shape==="dc"){let p="";for(let i=0;i<8;i++){const a=i*Math.PI/4;p+=`<path d="M${r} ${r} L${r+Math.cos(a-.25)*r*.95} ${r+Math.sin(a-.25)*r*.95} L${r+Math.cos(a+.25)*r*.95} ${r+Math.sin(a+.25)*r*.95}Z" fill="${col}" opacity=".55"/>`;}inner=p+`<circle cx="${r}" cy="${r}" r="${r*.5}" fill="${col}"/><circle cx="${r}" cy="${r}" r="${r*.22}" fill="#0b1020" opacity=".5"/>`;}
+  else if(shape==="mac") inner=`<path d="M${r*.2} ${r} C${r*.1} ${r*.3},${r*.9} ${r*.05},${r*1.4} ${r*.3} S${r*1.95} ${r*1.2},${r*1.5} ${r*1.7} S${r*.3} ${r*1.8},${r*.2} ${r}Z" fill="${col}" opacity=".85"/><ellipse cx="${r*.95}" cy="${r}" rx="${r*.32}" ry="${r*.22}" fill="#0b1020" opacity=".45"/>`;
+  else if(shape==="gran"){let g="";for(let i=0;i<14;i++){const a=i*2.4,d=r*.25+((i*37)%10)/10*r*.45;g+=`<circle cx="${r+Math.cos(a)*d}" cy="${r+Math.sin(a)*d}" r="${r*.07}" fill="#0b1020" opacity=".35"/>`;}inner=`<circle cx="${r}" cy="${r}" r="${r*.85}" fill="${col}" opacity=".85"/>`+g+(c.id==="NEU"?`<path d="M${r*.55} ${r*.8} q${r*.25} ${r*.5} ${r*.45} 0 q${r*.2} ${r*.5} ${r*.45} 0" stroke="#0b1020" stroke-width="${r*.16}" fill="none" opacity=".5" stroke-linecap="round"/>`:"");}
+  else if(shape==="mk") inner=`<circle cx="${r}" cy="${r}" r="${r*.9}" fill="${col}" opacity=".8"/>`+[0,1,2,3].map(i=>`<circle cx="${r+Math.cos(i*1.6)*r*.3}" cy="${r+Math.sin(i*1.6)*r*.3}" r="${r*.2}" fill="#0b1020" opacity=".35"/>`).join("");
+  else if(shape==="pc") inner=`<ellipse cx="${r}" cy="${r}" rx="${r*.9}" ry="${r*.7}" fill="${col}" opacity=".85"/><circle cx="${r*.6}" cy="${r}" r="${r*.3}" fill="#0b1020" opacity=".45"/><path d="M${r*1.1} ${r*.7} q${r*.3} ${r*.3} 0 ${r*.6}" stroke="#0b1020" stroke-width="2" fill="none" opacity=".35"/>`;
+  else if(shape==="stem") inner=`<circle cx="${r}" cy="${r}" r="${r*.85}" fill="url(#gStem)"/><circle cx="${r}" cy="${r}" r="${r*.45}" fill="#0b1020" opacity=".35"/><circle cx="${r*1.15}" cy="${r*.85}" r="${r*.08}" fill="#fff" opacity=".8"/>`;
+  else inner=`<circle cx="${r}" cy="${r}" r="${r*.8}" fill="${col}" opacity=".85"/><circle cx="${r}" cy="${r}" r="${r*.55}" fill="#0b1020" opacity=".38"/>`;
+  return `<svg class="cellIcon" viewBox="0 0 ${size} ${size}" aria-hidden="true"><defs><radialGradient id="gStem"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#c4b5fd"/><stop offset="1" stop-color="#60a5fa"/></radialGradient></defs>${inner}</svg>`;
+}
+function doi(d,label){return `<a href="https://doi.org/${d.replace(/\(/g,"%28").replace(/\)/g,"%29")}" target="_blank" rel="noopener">${label}</a>`}
+
+function renderCard(){
+  const c=byId[S.cur];
+  const kids=c.kids.length;
+  const found=c.kids.filter(isUn).length;
+  const path=[];let x=c;while(x){path.unshift(x.n.split(" (")[0]);x=byId[x.p];}
+  let reqLine=c.req?`<div class="kv"><b>Program used:</b> ${c.req.map(f=>F[f].n).join(" + ")}</div>`:"";
+  let m="";
+  if(S.mission){const t=byId[S.mission];m=`<div class="mission">🎯 <b>Mission:</b> become a <b>${t.n}</b>. <span style="color:var(--muted)">(+150) Hint: it descends from ${byId[t.p].n}.</span></div>`;}
+  else m=`<div class="mission">🏆 Every cell unlocked. You've rebuilt the whole immune system!</div>`;
+  $("cellCard").innerHTML=`<h2>You are</h2>${cellSVG(c)}
+   <span class="tag" style="border-color:${L[c.lin]};color:${L[c.lin]}">${{stem:"Stem/progenitor",my:"Myeloid",ery:"Erythroid/Mk",dc:"Dendritic cell",b:"B lineage",t:"T lineage",th:"CD4 helper",ilc:"Innate lymphoid",nk:"Innate-like killer"}[c.lin]}</span>
+   <span class="tag">${kids?`${found}/${kids} fates found`:"Terminal fate"}</span>
+   <div class="cellName">${c.n}</div>
+   <div class="kv" style="font-size:12px;color:var(--muted)">${path.join(" → ")}</div>
+   <p style="margin:8px 0;font-size:14px">${c.d}</p>
+   <div class="kv"><b>Where:</b> ${c.loc}</div>
+   <div class="kv"><b>Markers:</b> ${c.mk}</div>
+   ${reqLine}
+   <div class="ref">📄 Key paper: ${doi(c.ref[1],c.ref[0])}</div>
+   ${m}`;
+}
+function paletteFor(id){
+  const c=byId[id]; const set=new Set();
+  c.kids.forEach(k=>byId[k].req.forEach(f=>set.add(f)));
+  (DISTRACT[id]||[]).forEach(f=>{if(F[f])set.add(f)});
+  EXPERIMENTS.filter(e=>e.at===id).forEach(e=>e.req.forEach(f=>set.add(f)));
+  const order={tf:0,cyto:1,sig:2,special:3};
+  return [...set].sort((a,b)=>order[F[a].t]-order[F[b].t]||F[a].n.localeCompare(F[b].n));
+}
+function renderPalette(){
+  const c=byId[S.cur]; const pal=$("palette");
+  if(!c.kids.length && !EXPERIMENTS.some(e=>e.at===c.id)){
+    pal.innerHTML=`<div style="color:var(--muted);font-size:14px">This is a terminally differentiated cell. Tap an earlier cell in the tree to explore another lineage.</div>`;
+    $("bGo").disabled=true;$("bHint").disabled=true;$("selCount").textContent="";renderPaths();return;
+  }
+  $("bHint").disabled=!c.kids.some(k=>!isUn(k));
+  const hint=S.hinted[S.cur]||[];
+  pal.innerHTML=paletteFor(c.id).map(f=>`<button class="chip ${F[f].t}${sel.has(f)?" sel":""}${hint.includes(f)?" hinted":""}" data-f="${f}" aria-pressed="${sel.has(f)}">${F[f].n}</button>`).join("");
+  $("bGo").disabled=sel.size===0;
+  const hid=c.kids.some(k=>!isUn(k));$("selCount").textContent=(sel.size?`${sel.size} selected · `:"")+(hid?`Next new cell: ${reward(c.id)} pts`:"");
+  renderPaths();
+}
+function renderPaths(){
+  const c=byId[S.cur];
+  $("paths").innerHTML=c.kids.map(k=>{const u=isUn(k);return `<span class="pathPill${u?" done":""}">${u?"✓ "+byId[k].n:"? hidden fate"}</span>`}).join("");
+}
+function renderStats(){
+  $("sUnlocked").textContent=S.unlocked.length;$("sTotal").textContent=C.length;
+  $("sScore").textContent=S.score;$("sAch").textContent=S.ach.length;
+}
+
+/* ============ TREE ============ */
+function renderTree(){
+  const svg=$("tree"); const W=190, H=26, PADX=14, PADY=18;
+  let leaf=0; const pos={};
+  (function lay(id,d){const c=byId[id];if(!c.kids.length){pos[id]={x:d,y:leaf++};return pos[id].y}
+    const ys=c.kids.map(k=>lay(k,d+1)); pos[id]={x:d,y:(ys[0]+ys[ys.length-1])/2}; return pos[id].y})("HSC",0);
+  const maxD=Math.max(...Object.values(pos).map(p=>p.x));
+  const w=PADX*2+maxD*W+170, h=PADY*2+(leaf-1)*H;
+  svg.setAttribute("width",w);svg.setAttribute("height",h);svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  const X=id=>PADX+10+pos[id].x*W, Y=id=>PADY+pos[id].y*H;
+  let s="";
+  C.forEach(c=>{if(c.p){const vis=isUn(c.id);s+=`<path d="M${X(c.p)} ${Y(c.p)} C${X(c.p)+W*.5} ${Y(c.p)},${X(c.id)-W*.5} ${Y(c.id)},${X(c.id)} ${Y(c.id)}" stroke="${vis?L[c.lin]:"#2a3558"}" stroke-width="${vis?2:1.2}" fill="none" opacity="${vis?.8:.6}" ${vis?"":'stroke-dasharray="3 4"'}/>`;}});
+  C.forEach(c=>{
+    const u=isUn(c.id), front=!u&&isUn(c.p), cur=c.id===S.cur;
+    const col=L[c.lin];
+    s+=`<g class="node${u?"":" locked"}" data-id="${c.id}" tabindex="${u?0:-1}" role="button" aria-label="${u?c.n:"Locked cell"}">
+      ${cur?`<circle cx="${X(c.id)}" cy="${Y(c.id)}" r="12" fill="none" stroke="#fde047" stroke-width="2"><animate attributeName="r" values="10;14;10" dur="1.6s" repeatCount="indefinite"/></circle>`:""}
+      <circle cx="${X(c.id)}" cy="${Y(c.id)}" r="7" fill="${u?col:"#141b33"}" stroke="${u?col:(front?"#6b7bb0":"#2a3558")}" stroke-width="1.5"/>
+      <text class="lbl${u?"":" locked"}" x="${X(c.id)+11}" y="${Y(c.id)+4}">${u?(c.n.length>22?c.n.split(" (")[0]:c.n):(front?"?":"")}</text></g>`;
+  });
+  svg.innerHTML=s;
+}
+
+/* ============ GAME LOGIC ============ */
+const eqSet=(a,b)=>a.length===b.size&&a.every(x=>b.has(x));
+function feedback(cls,html){const f=$("feedback");f.className=cls;f.innerHTML=html;}
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display="none",2600);}
+function pickMission(){
+  const left=C.filter(c=>!isUn(c.id)&&!c.kids.length);
+  const pool=left.length?left:C.filter(c=>!isUn(c.id));
+  S.mission=pool.length?pool[Math.floor(Math.random()*pool.length)].id:null;
+}
+function differentiate(){
+  const c=byId[S.cur];
+  // antagonisms first
+  for(const [a,b,msg] of ANTAG){ if(sel.has(a)&&sel.has(b)){ bump(); feedback("bad",`⚔️ <b>Conflicting programs!</b> ${msg} ${penTxt()}`); return; } }
+  // experiments
+  for(const e of EXPERIMENTS){ if(e.at===c.id && eqSet(e.req,sel)){
+      if(!S.ach.includes(e.id)){S.ach.push(e.id);S.score+=200;toast("🏅 Achievement: "+e.title.split("!")[0]+"!");}
+      feedback("wow",`🧪 <b>${e.title}</b><br>${e.text}<br><span style="font-size:12px">📄 ${doi(e.doi,"Read the paper")}</span>`);
+      sel.clear();renderAll();return; } }
+  // match a child
+  const hit=c.kids.find(k=>eqSet(byId[k].req,sel));
+  if(hit){
+    const k=byId[hit]; const fresh=!isUn(hit); let pts=0;
+    if(fresh){S.unlocked.push(hit);pts+=reward(c.id);S.miss[c.id]=0;}
+    let msg=`✅ <b>Committed: ${k.n}!</b> ${k.req.map(f=>F[f].n).join(" + ")} switched on the program.`;
+    if(fresh&&S.mission===hit){pts+=150;msg+=` 🎯 Mission complete (+150)!`;pickMission();}
+    if(fresh&&!S.mission)pickMission();
+    S.score+=pts; if(pts)msg+=` <b>+${pts}</b>`;
+    S.cur=hit; sel.clear(); feedback("good",msg);
+    if(fresh) toast(`🔓 New cell: ${k.n}`);
+    if(S.unlocked.length===C.length&&!S.ach.includes("all")){S.ach.push("all");toast("🏆 Every lineage unlocked!");}
+    renderAll(); return;
+  }
+  // per-node special explanations
+  const extras=Object.assign({},c.extra||{});
+  c.kids.forEach(k=>Object.assign(extras,byId[k].extra||{}));
+  // closest child
+  let best=null,bs=-1;
+  c.kids.forEach(k=>{const r=byId[k].req;const inter=r.filter(f=>sel.has(f)).length;const sc=inter/(r.length+sel.size-inter);if(sc>bs){bs=sc;best=k}});
+  let html="❌ <b>No stable program.</b> ";
+  const tip=[...sel].map(f=>extras[f]).filter(Boolean);
+  if(tip.length) html+=tip[0]+" ";
+  if(best&&bs>0){
+    const r=byId[best].req, miss=r.filter(f=>!sel.has(f)).length, extra=[...sel].filter(f=>!r.includes(f));
+    html+=`You're partway to a real fate: ${r.length-miss}/${r.length} factors right`;
+    if(miss)html+=`, ${miss} missing`;
+    if(extra.length)html+=`; not needed here: ${extra.map(f=>F[f].n).join(", ")}`;
+    html+=".";
+  } else if(!tip.length) html+="None of these signals drive a fate from this cell. Read the factor notes and think about which lineage they belong to.";
+  bump(); feedback("bad",html+" "+penTxt());
+}
+function reward(id){return Math.max(0,100-10*(S.miss[id]||0));}
+function penTxt(){return `<b>−10</b> (reward for the next new cell is now ${reward(S.cur)})`;}
+function bump(){ S.miss[S.cur]=(S.miss[S.cur]||0)+1; save(); renderPalette(); }
+function hint(){
+  const c=byId[S.cur]; const k=c.kids.find(k=>!isUn(k)&&(S.mission?k===pathStep():true))||c.kids.find(k=>!isUn(k));
+  if(!k)return;
+  const h=S.hinted[c.id]||(S.hinted[c.id]=[]);
+  const f=byId[k].req.find(f=>!h.includes(f));
+  if(!f){feedback("info",`💡 All factors for one hidden fate are highlighted. Select exactly those.`);return;}
+  h.push(f);S.miss[c.id]=(S.miss[c.id]||0)+1;
+  feedback("info",`💡 One hidden fate here needs <b>${F[f].n}</b>. ${F[f].d} ${penTxt()}`);
+  save();renderPalette();renderStats();
+}
+function pathStep(){ // child of current on the way to mission
+  if(!S.mission)return null; let x=byId[S.mission]; while(x&&x.p!==S.cur)x=byId[x.p]; return x?x.id:null;
+}
+function renderAll(){renderCard();renderPalette();renderTree();renderStats();save();}
+
+/* ============ EVENTS ============ */
+$("palette").addEventListener("click",e=>{
+  const b=e.target.closest(".chip");if(!b)return;const f=b.dataset.f;
+  sel.has(f)?sel.delete(f):sel.add(f);
+  $("factorInfo").innerHTML=`<b>${F[f].n}</b>: ${F[f].d}`;
+  renderPalette();
+});
+$("bGo").onclick=differentiate;
+$("bClear").onclick=()=>{sel.clear();renderPalette();};
+$("bHint").onclick=hint;
+$("tree").addEventListener("click",e=>{
+  const g=e.target.closest(".node");if(!g)return;const id=g.dataset.id;
+  if(!isUn(id)){toast("Locked: differentiate into it from its parent cell.");return;}
+  S.cur=id;sel.clear();feedback("info",`🧭 Travelled to <b>${byId[id].n}</b>.`);renderAll();
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+$("tree").addEventListener("keydown",e=>{if(e.key==="Enter"){const g=e.target.closest(".node");g&&g.dispatchEvent(new MouseEvent("click",{bubbles:true}))}});
+function openM(id){$(id).classList.add("open")}
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m||e.target.hasAttribute("data-close"))m.classList.remove("open")}));
+$("bHow").onclick=()=>openM("mHow");
+$("bTF").onclick=()=>{$("heroes").innerHTML=HEROES.map(h=>`<div class="hero"><b>${h[0]}</b><br>${h[1]}<br><span style="font-size:12px;color:var(--muted)">📄 ${doi(h[2],h[3])}</span></div>`).join("");openM("mTF")};
+$("bCodex").onclick=()=>{
+  $("codexGrid").innerHTML=C.map(c=>{const u=isUn(c.id);return `<div class="codexItem${u?"":" locked"}"><h4 style="color:${u?L[c.lin]:"inherit"}">${u?c.n:"???"}</h4>${u?`${c.req?c.req.map(f=>F[f].n).join(" + "):"The origin"}<br><span style="color:var(--muted)">${c.mk}</span>`:`Descends from ${isUn(c.p)?byId[c.p].n:"???"}`}</div>`}).join("");
+  const all=[...EXPERIMENTS.map(e=>({id:e.id,t:e.title,d:e.text})),{id:"all",t:"Master of hematopoiesis",d:"Unlock every cell type."}];
+  $("achList").innerHTML=all.map(a=>{const u=S.ach.includes(a.id);return `<div class="codexItem${u?"":" locked"}"><h4>${u?"🏅 "+a.t:"🔒 Hidden experiment"}</h4>${u?a.d:"Try unusual factor combinations on committed cells…"}</div>`}).join("");
+  openM("mCodex");
+};
+$("bReset").onclick=()=>{if(confirm("Reset all progress?")){try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem("oncoarcade.progress."+GAME_ID)}catch(e){}S={cur:"HSC",unlocked:["HSC"],score:0,ach:[],tries:{},miss:{},mission:null,hinted:{}};sel.clear();pickMission();feedback("info","Back to the bone marrow. You are a stem cell again.");renderAll();}};
+
+/* ============ INIT ============ */
+load();
+if(!S.mission&&S.unlocked.length<C.length)pickMission();
+renderAll();
+let first=true;try{first=!localStorage.getItem(SAVE_KEY+"_seen");localStorage.setItem(SAVE_KEY+"_seen","1")}catch(e){}
+if(first)openM("mHow");
+</script>
+</body>
+</html>

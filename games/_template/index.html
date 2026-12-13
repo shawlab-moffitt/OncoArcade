@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__ · OncoArcade</title>
+<meta name="description" content="__TITLE__: an OncoArcade educational game.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/oncoarcade.css">
+<style>
+  main{max-width:1100px;margin:0 auto;padding:16px}
+  .stats{display:flex;gap:14px;color:var(--muted);font-size:13px}
+  .stats b{color:var(--text)}
+</style>
+</head>
+<body>
+<header class="oa-topbar">
+  <a class="oa-home" href="../../">◀ OncoArcade</a>
+  <h1 style="margin:0;font-size:20px">__EMOJI__ __TITLE__</h1>
+  <div class="stats"><div>Progress: <b id="pct">0</b>%</div><div>Score: <b id="score">0</b></div></div>
+  <button class="oa-btn" id="reset" style="margin-left:auto">Reset</button>
+</header>
+
+<main>
+  <section class="oa-panel">
+    <h2 style="margin-top:0">Your game goes here</h2>
+    <p>Replace this panel with the game. Keep it to <b>one self-contained file</b>: inline your JavaScript and do not load from external CDNs.</p>
+    <button class="oa-btn primary" id="demo">Demo: earn 10 points</button>
+  </section>
+</main>
+
+<footer style="color:var(--muted);font-size:12px;text-align:center;padding:16px">
+  A teaching simplification. Part of <a href="../../">OncoArcade</a>.
+</footer>
+
+<script>
+"use strict";
+/* ===== OncoArcade game contract =====
+ * 1. GAME_ID must equal this folder's name and the id in /games.js.
+ * 2. Store your state under  "oncoarcade.<GAME_ID>.save".
+ * 3. Report progress to the landing page under "oncoarcade.progress.<GAME_ID>"
+ *    as {pct: 0-100, score: number, updated: timestamp}.
+ * 4. Wrap every localStorage call in try/catch (private mode can throw).
+ */
+const GAME_ID = "__SLUG__";
+const SAVE_KEY = "oncoarcade." + GAME_ID + ".save";
+const PROGRESS_KEY = "oncoarcade.progress." + GAME_ID;
+
+let state = { score: 0, pct: 0 };
+try { state = Object.assign(state, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) {}
+
+function save() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify({ pct: state.pct, score: state.score, updated: Date.now() }));
+  } catch (e) {}
+}
+function render() {
+  document.getElementById("pct").textContent = state.pct;
+  document.getElementById("score").textContent = state.score;
+}
+
+document.getElementById("demo").onclick = () => {
+  state.score += 10; state.pct = Math.min(100, state.pct + 10); save(); render();
+};
+document.getElementById("reset").onclick = () => {
+  if (!confirm("Reset all progress?")) return;
+  try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(PROGRESS_KEY); } catch (e) {}
+  state = { score: 0, pct: 0 }; render();
+};
+render();
+</script>
+</body>
+</html>
