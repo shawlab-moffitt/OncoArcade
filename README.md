@@ -7,6 +7,7 @@
 | Game | Topic | Status |
 |---|---|---|
 | 🧬 [Immune Cell Evolution](games/immune-cell-evolution/) | Hematopoiesis, lineage commitment, PU.1 / GATA3 / BCL11B / T-bet / FOXP3 / RORγt | Live |
+| 🔬 [FlowQuest: Immune & Cancer Cell Detective](games/flowquest/) | Flow cytometry: panels, gating, leukaemia/lymphoma, tumour immunity, CAR-T | Live |
 | *Your next game* | | Coming soon |
 
 ---

@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>FlowQuest: Immune &amp; Cancer Cell Detective · OncoArcade</title>
+<meta name="description" content="Act as a flow cytometry scientist: build antibody panels, run virtual samples, gate populations and solve immunology and cancer mysteries.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0b1020;--panel:#131a2e;--panel2:#1a2340;--line:#2a3558;--text:#e8ecf8;--muted:#97a2c4;--accent:#22d3ee;--accent2:#a78bfa;--good:#4ade80;--bad:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:#9fb6ff}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:11px 16px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#0f1d33,#14213f)}
+header h1{font-size:19px;margin:0}
+header h1 span{color:var(--accent)}
+.home{color:var(--muted);text-decoration:none;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.home:hover{color:var(--text);border-color:var(--accent)}
+.stats{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.stats b{color:var(--text)}
+.hbtns{margin-left:auto;display:flex;gap:8px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 13px;font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#04202a;font-weight:700}
+.btn.small{padding:4px 9px;font-size:12.5px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.on{background:var(--accent2);border-color:var(--accent2);color:#160a33;font-weight:700}
+main{max-width:1320px;margin:0 auto;padding:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel h2{margin:0 0 10px;font-size:18px}
+.panel h3{margin:14px 0 8px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.muted{color:var(--muted)}
+.stepper{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.step{flex:1 1 120px;font-size:12px;padding:7px 9px;border-radius:9px;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
+.step b{display:block;font-size:13px;color:inherit}
+.step.done{border-color:#1f6b43;color:#9be7b5}
+.step.cur{border-color:var(--accent);color:var(--text);background:#10283a}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.level{background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:left}
+.level.sel{border-color:var(--accent);background:#10283a}
+.level b{font-size:15px}
+.level small{display:block;color:var(--muted);margin-top:4px;font-size:12.5px}
+.cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:12px}
+.case{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.case:hover{border-color:var(--accent)}
+.case .t{font-weight:800;font-size:15.5px}
+.case .tags{display:flex;gap:6px;flex-wrap:wrap;font-size:11.5px}
+.case .tags span{border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--muted)}
+.stars{color:var(--warn);letter-spacing:2px}
+.story{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:start}
+@media(max-width:640px){.story{grid-template-columns:1fr}}
+.markers{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mk{background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;text-align:left;font-size:13.5px}
+.mk b{display:block}
+.mk small{color:var(--muted);font-size:11.5px}
+.mk.sel{border-color:var(--accent);background:#0f2a36}
+.mk.sug{box-shadow:0 0 0 2px #fde04788}
+.mkinfo{min-height:38px;margin-top:10px;padding:8px 10px;border-radius:8px;background:#0f1528;border:1px solid var(--line);font-size:13px}
+.chosen{display:flex;flex-direction:column;gap:6px}
+.chosen .row{display:flex;gap:8px;align-items:center;background:#0f1528;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13.5px}
+.chosen select{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.grid2{display:grid;grid-template-columns:1fr 330px;gap:14px}
+@media(max-width:960px){.grid2{grid-template-columns:1fr}}
+.ws{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px}
+@media(max-width:1000px){.ws{grid-template-columns:1fr}}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.toolbar select{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:5px 7px;max-width:170px}
+#plotWrap{position:relative;width:100%;max-width:620px;aspect-ratio:1/1;margin:0 auto}
+#plot{width:100%;height:100%;display:block;touch-action:none;border-radius:10px;background:#05080f;cursor:crosshair}
+.tree{display:flex;flex-direction:column;gap:5px;max-height:520px;overflow:auto}
+.node{background:#0f1528;border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:13px}
+.node.cur{border-color:var(--accent);background:#0f2a36}
+.node .top{display:flex;align-items:center;gap:6px}
+.node input{background:transparent;border:none;border-bottom:1px dashed #3a4670;width:100%;min-width:0;padding:1px 2px;font-weight:700}
+.node .st{font-size:12px;color:var(--muted);margin-top:3px}
+.node select{margin-top:5px;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 5px;font-size:12.5px}
+.node .x{background:none;border:none;color:var(--muted);font-size:16px;padding:0 4px}
+.node .x:hover{color:var(--bad)}
+.coach{background:#1d1838;border:1px solid #3b2f6b;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:10px}
+.coach ol{margin:6px 0 0 18px;padding:0}
+.note{font-size:13px;padding:9px 11px;border-radius:9px;margin-top:10px}
+.note.good{background:#0f2a1c;border:1px solid #1f6b43}
+.note.bad{background:#2a1215;border:1px solid #7a2a31}
+.note.info{background:#141d3a;border:1px solid #33447a}
+table.res{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+table.res th,table.res td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left}
+table.res th{color:var(--muted);font-weight:600}
+.opt{display:block;width:100%;text-align:left;background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0;font-size:14px}
+.opt.sel{border-color:var(--accent);background:#0f2a36}
+.opt.right{border-color:var(--good);background:#0f2a1c}
+.opt.wrong{border-color:var(--bad);background:#2a1215}
+.num{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:140px}
+.bar{height:8px;border-radius:9px;background:#0f1528;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .15s}
+.legendT{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;margin-top:6px}
+.legendT span{display:inline-flex;align-items:center;gap:4px}
+.legendT i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.open{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:18px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0f2a36;border:1px solid var(--accent);padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:30;max-width:92vw;text-align:center}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:14px}
+header h1 .sub{font-style:normal}
+details.coach summary{cursor:pointer;font-weight:700;list-style:none}
+details.coach summary::-webkit-details-marker{display:none}
+details.coach summary::after{content:" ▾";color:var(--muted)}
+details.coach:not([open]) summary::after{content:" ▸"}
+.gatebar{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.gatebar .gb{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;background:#0f1528;border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:13px}
+.gatebar .gb input{background:transparent;border:none;border-bottom:1px dashed #3a4670;font-weight:700;min-width:0;width:100%}
+.gatebar .gb select{grid-column:1/-1;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 6px}
+.gatebar .gb .acts{display:flex;gap:5px}
+.gatebar .gb .st{grid-column:1/-1;color:var(--muted);font-size:12px}
+.mbar{display:none}
+@media(max-width:700px){
+  main{padding:10px}
+  header{padding:9px 12px;gap:6px 12px}
+  header h1{font-size:17px}
+  header h1 .sub{display:none}
+  .stats{gap:10px;font-size:12.5px}
+  .hbtns{margin-left:0}
+  .step{flex:1 1 30%;padding:5px 7px;font-size:0}.step b{font-size:12px}
+  .panel{padding:12px;border-radius:12px}
+  .btn{min-height:40px}
+  .btn.small{min-height:36px}
+  input,select,.num{font-size:16px !important}
+  .markers{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}
+  .mk{padding:9px 8px}
+  .toolbar select{max-width:none;flex:1 1 40%}
+  .toolbar label{display:flex;gap:4px;align-items:center;flex:1 1 45%}
+  .tool{flex:1 1 30%}
+  .mbar{display:flex;position:sticky;bottom:0;z-index:5;gap:8px;align-items:center;margin:12px -12px -12px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(11,16,32,.96);border-top:1px solid var(--line);backdrop-filter:blur(6px)}
+  .mbar .grow{flex:1;font-size:13px;color:var(--muted)}
+  .desk{display:none !important}
+  .story svg{width:80px}
+  table.res{font-size:12px}
+  table.res th,table.res td{padding:5px 4px}
+  .modal .box{padding:14px}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom));font-size:13px;padding:8px 12px}
+  .tree{max-height:none}
+}
+.kbd{font-family:ui-monospace,Menlo,monospace;background:#0f1528;border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <a href="../../" class="home" title="Back to OncoArcade">◀ OncoArcade</a>
+  <h1>🔬 Flow<span>Quest</span><em class="sub">: Immune &amp; Cancer Cell Detective</em></h1>
+  <div class="stats">
+    <div>Level: <b id="sLevel">–</b></div>
+    <div>Cases solved: <b id="sSolved">0</b>/<b id="sTotal">0</b></div>
+    <div>Score: <b id="sScore">0</b></div>
+  </div>
+  <div class="hbtns">
+    <button class="btn small" id="bHow">How to play</button>
+    <button class="btn small" id="bCases">Case files</button>
+  </div>
+</header>
+
+<main>
+  <div class="stepper" id="stepper"></div>
+  <div id="screen"></div>
+</main>
+
+<footer>A teaching simulation: the data are synthetic and the cases are simplified. Not for clinical use. Part of <a href="../../">OncoArcade</a>.</footer>
+
+<div class="modal" id="mHow"><div class="box">
+  <h2 style="margin-top:0">How to play FlowQuest</h2>
+  <p>You're the flow cytometry scientist on call. Each case gives you a sample and a clinical question. Work it like a real lab:</p>
+  <ol>
+    <li><b>Receive the sample</b>: read the patient story.</li>
+    <li><b>Build an antibody panel</b>: choose fluorescent antibodies within your cytometer's colour limit.</li>
+    <li><b>Acquire</b>: run the sample to record scatter (FSC/SSC) and fluorescence for every cell.</li>
+    <li><b>Gate</b>: draw gates on 2-D plots. Each gate becomes the parent of the next, building a gating hierarchy.</li>
+    <li><b>Identify</b>: label your final gates with cell types. You're scored on purity and recovery against the hidden truth.</li>
+    <li><b>Solve</b>: report a number from your gates and choose the diagnosis.</li>
+  </ol>
+  <h3>Gating tools</h3>
+  <p><b>Rectangle</b>: drag. <b>Polygon</b>: click points, then click the first point (or press Close polygon). <b>Quadrant</b>: click once to drop the crosshair. Click any gate in the hierarchy to view its cells and gate inside it.</p>
+  <h3>Difficulty</h3>
+  <ul>
+    <li><b>Explorer</b> (high school): clean samples, 5 colours, a gating coach.</li>
+    <li><b>Analyst</b> (undergraduate): debris in the sample, 6 colours, coach on request.</li>
+    <li><b>Scientist</b> (graduate): debris, dead cells and doublets. Use a viability dye and FSC-A vs FSC-H singlet gating. 8 colours.</li>
+    <li><b>Principal Investigator</b> (researcher): all of the above, plus fluorochrome choice (put dim antigens on bright dyes) and spectral spillover you must compensate. 10 colours.</li>
+  </ul>
+  <h3>Scoring (100 per case)</h3>
+  <p>Panel 20 · Gating 40 · Quantitative answer 20 · Diagnosis 20. Each hint, truth reveal or re-stain costs 10.</p>
+  <button class="btn primary" data-close>Start investigating</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   DATA: markers, fluorochromes, levels
+   ========================================================= */
+const MARKERS = {
+  "CD45":{g:"Lineage",d:"Pan-leukocyte antigen. Brightness separates lymphocytes (bright), monocytes, granulocytes (dimmer) and blasts (dim). Tumour cells are negative."},
+  "CD3":{g:"Lineage",d:"T-cell receptor complex: defines T cells."},
+  "CD4":{g:"Lineage",d:"Helper T cells (bright); monocytes are CD4-dim."},
+  "CD8":{g:"Lineage",d:"Cytotoxic T cells."},
+  "CD19":{g:"Lineage",d:"Pan-B-cell marker, from early B precursors to mature B cells. Lost on some leukaemias after CD19-CAR-T therapy."},
+  "CD20":{g:"Lineage",d:"Mature B cells. Dim on CLL, usually negative on B lymphoblasts."},
+  "CD56":{g:"Lineage",d:"NK cells (with CD3 negative). Aberrant on myeloma and some AML."},
+  "CD16":{g:"Lineage",d:"FcγRIII on NK cells, neutrophils and non-classical monocytes."},
+  "CD14":{g:"Myeloid",d:"Classical monocytes (bright)."},
+  "CD33":{g:"Myeloid",d:"Myeloid lineage, on monocytes and myeloid blasts."},
+  "CD13":{g:"Myeloid",d:"Myeloid antigen on granulocytes, monocytes and myeloid blasts."},
+  "HLA-DR":{g:"Myeloid",d:"MHC class II on B cells, monocytes, DCs and most myeloid blasts; on activated T cells."},
+  "CD34":{g:"Progenitor",d:"Stem/progenitor marker. CD34+ blasts are a red flag for acute leukaemia."},
+  "CD117":{g:"Progenitor",d:"c-KIT, on myeloid blasts and mast cells."},
+  "CD10":{g:"Progenitor",d:"CALLA, on B lymphoblasts (and germinal-centre B cells, neutrophils)."},
+  "CD5":{g:"Lymphoma",d:"On T cells. Aberrantly on B cells in CLL and mantle cell lymphoma."},
+  "CD23":{g:"Lymphoma",d:"Bright on CLL cells; helps distinguish CLL (CD23+) from mantle cell lymphoma (CD23−)."},
+  "CD22":{g:"Lymphoma",d:"B-cell antigen and CAR-T/antibody target, often kept when CD19 is lost."},
+  "Kappa":{g:"Lymphoma",d:"Immunoglobulin κ light chain. Normal B cells mix κ and λ (~60:40); a clone shows only one (light-chain restriction)."},
+  "Lambda":{g:"Lymphoma",d:"Immunoglobulin λ light chain. See Kappa."},
+  "CD7":{g:"Lymphoma",d:"On most T cells; lost on Sézary cells."},
+  "CD26":{g:"Lymphoma",d:"On most CD4 T cells; loss of CD26 on CD4 T cells is a Sézary syndrome criterion."},
+  "CD25":{g:"T-cell state",d:"IL-2Rα: high on Tregs and activated T cells."},
+  "CD127":{g:"T-cell state",d:"IL-7Rα: low on Tregs (CD25-high CD127-low)."},
+  "FOXP3":{g:"T-cell state",d:"Treg transcription factor. Intracellular: needs fixation/permeabilisation."},
+  "PD-1":{g:"Checkpoint",d:"Inhibitory receptor; high on chronically stimulated, 'exhausted' T cells in tumours."},
+  "TIM-3":{g:"Checkpoint",d:"Co-inhibitory receptor; PD-1+TIM-3+ marks terminally exhausted T cells."},
+  "PD-L1":{g:"Checkpoint",d:"PD-1 ligand, expressed by tumour cells and myeloid cells to switch off T cells."},
+  "EpCAM":{g:"Tumour",d:"Epithelial cell adhesion molecule, on carcinoma cells (CD45−)."},
+  "CAR (anti-FMC63)":{g:"Tumour",d:"Detects the CD19-CAR binding domain (FMC63 scFv) on infused CAR-T cells."},
+  "Live/Dead dye":{g:"Quality",d:"Viability dye: dead cells with leaky membranes stain bright. Dead cells also stick antibodies non-specifically, so exclude them first."},
+};
+const MK_GROUPS=["Lineage","Myeloid","Progenitor","Lymphoma","T-cell state","Checkpoint","Tumour","Quality"];
+const FLUORS = { // brightness 1-5
+  "BV421":5,"BV510":2,"BV605":4,"BV786":3,"FITC":2,"PE":5,"PE-CF594":4,"PE-Cy7":4,"PerCP-Cy5.5":2,"APC":4,"APC-Cy7":2
+};
+const SPILL = [["FITC","PE",0.28],["PE","PE-CF594",0.22],["BV421","BV510",0.30],["APC","APC-Cy7",0.25],["PE-CF594","PE-Cy7",0.12]];
+const LEVELS = [
+  {id:"hs",name:"Explorer",who:"High school",max:5,debris:false,dead:false,doublets:false,coach:true,fluor:false,spill:false,events:8000,
+    d:"Clean samples, up to 5 colours, gating coach always on."},
+  {id:"ug",name:"Analyst",who:"Undergraduate",max:6,debris:true,dead:false,doublets:false,coach:false,fluor:false,spill:false,events:10000,
+    d:"Debris to gate out, up to 6 colours, coach on request."},
+  {id:"gr",name:"Scientist",who:"Graduate",max:8,debris:true,dead:true,doublets:true,coach:false,fluor:false,spill:false,events:12000,
+    d:"Dead cells and doublets too: use a viability dye and singlet gating. Up to 8 colours."},
+  {id:"pi",name:"Principal Investigator",who:"Researcher",max:10,debris:true,dead:true,doublets:true,coach:false,fluor:true,spill:true,events:14000,
+    d:"Pick fluorochromes (brightness matters) and compensate spillover. Up to 10 colours."},
+];
+
+/* =========================================================
+   CELL ARCHETYPES  (marker levels 0 neg · 1 dim · 2 pos · 3 bright)
+   ========================================================= */
+const A = {
+  T4:{fsc:330,ssc:110,m:{CD45:3,CD3:2,CD4:2,CD5:2,CD7:2,CD26:2,CD127:2}},
+  T8:{fsc:320,ssc:110,m:{CD45:3,CD3:2,CD8:3,CD5:2,CD7:2,CD26:1,CD127:1}},
+  Treg:{fsc:335,ssc:115,m:{CD45:3,CD3:2,CD4:2,CD5:2,CD7:2,CD25:3,FOXP3:2,CD26:1}},
+  Bk:{fsc:330,ssc:105,m:{CD45:3,CD19:2,CD20:3,CD22:2,"HLA-DR":3,Kappa:2,CD23:1}},
+  Bl:{fsc:330,ssc:105,m:{CD45:3,CD19:2,CD20:3,CD22:2,"HLA-DR":3,Lambda:2,CD23:1}},
+  NK:{fsc:345,ssc:140,m:{CD45:3,CD56:2,CD16:3,CD7:2}},
+  Mono:{fsc:560,ssc:300,m:{CD45:2,CD14:3,CD33:3,CD13:2,"HLA-DR":2,CD4:1,"PD-L1":1}},
+  Gran:{fsc:600,ssc:640,m:{CD45:1.6,CD16:3,CD13:2,CD33:1}},
+  MyBlast:{fsc:420,ssc:170,m:{CD45:1,CD34:2,CD117:2,CD33:2,CD13:2,"HLA-DR":2}},
+  BBlast:{fsc:390,ssc:120,m:{CD45:1,CD19:2,CD10:3,CD34:2,CD22:2,"HLA-DR":2}},
+  CLL:{fsc:315,ssc:100,m:{CD45:3,CD19:2,CD5:2,CD23:3,CD20:1,CD22:1,Kappa:1,"HLA-DR":2}},
+  Tumor:{fsc:780,ssc:420,m:{EpCAM:3,"PD-L1":2}},
+  T8ex:{fsc:335,ssc:115,m:{CD45:3,CD3:2,CD8:3,"PD-1":3,"TIM-3":2,CD5:2,CD7:1}},
+  T8tum:{fsc:320,ssc:110,m:{CD45:3,CD3:2,CD8:3,"PD-1":0,CD5:2,CD7:2}},
+  CAR4:{fsc:350,ssc:115,m:{CD45:3,CD3:2,CD4:2,CD5:2,CD7:2,"CAR (anti-FMC63)":2,"HLA-DR":1}},
+  CAR8:{fsc:345,ssc:115,m:{CD45:3,CD3:2,CD8:3,CD5:2,CD7:2,"CAR (anti-FMC63)":2,"HLA-DR":1}},
+  BBlast19neg:{fsc:390,ssc:120,m:{CD45:1,CD19:0,CD10:3,CD34:2,CD22:2,"HLA-DR":2}},
+  Sezary:{fsc:350,ssc:105,m:{CD45:3,CD3:1,CD4:3,CD5:2,CD7:0,CD26:0}},
+};
+const mix=(base,extra)=>({fsc:base.fsc,ssc:base.ssc,m:Object.assign({},base.m,extra||{})});
+
+/* =========================================================
+   CASES
+   ========================================================= */
+const CASES = [
+ {id:"healthy",title:"Case 1 · The Healthy Baseline",level:"hs",sample:"Peripheral blood (PBMC)",emoji:"🩸",
+  story:"Riley, 17, is a healthy volunteer for a vaccine study. The study needs a baseline immune profile before vaccination. What does a normal PBMC sample look like?",
+  pops:[["T cells","T4",0.36],["T cells","T8",0.18],["B cells","Bk",0.06],["B cells","Bl",0.04],["NK cells","NK",0.10],["Monocytes","Mono",0.22],["Granulocytes","Gran",0.04]],
+  targets:["T cells","B cells","NK cells","Monocytes"],
+  required:["CD3","CD19","CD56","CD14"], suggested:["CD45","CD3","CD19","CD56","CD14"],
+  labels:["T cells","B cells","NK cells","Monocytes","Granulocytes","Lymphocytes (all)","Dead cells"],
+  coach:["On FSC-A vs SSC-A, gate the lymphocytes (small, low SSC) and, separately, the monocytes (bigger, medium SSC).","Click the lymphocyte gate. Plot CD3 vs CD19: CD3+ are T cells, CD19+ are B cells.","Inside the lymphocytes, plot CD3 vs CD56: CD3− CD56+ are NK cells.","Click the monocyte gate and plot CD14 vs SSC-A to confirm CD14+ monocytes.","Label each final gate with its cell type."],
+  q:{text:"What percentage of lymphocytes are T cells?",unit:"%",calc:t=>100*t["T cells"]/(t["T cells"]+t["B cells"]+t["NK cells"]),tol:0.15},
+  dx:{q:"How would you report this sample?",opts:["Normal lymphocyte subsets: T cells dominate, then NK and B cells","T-cell lymphopenia suggesting immunodeficiency","Monoclonal B-cell population: refer to haematology","Circulating blasts: suspect acute leukaemia"],a:0},
+  explain:"In healthy adult blood, T cells are roughly 60–80% of lymphocytes (about two-thirds CD4), NK cells 5–20% and B cells 5–15%. Monocytes are larger with intermediate side scatter and are CD14-bright. This 'gating tree' (scatter → lineage → subset) is the backbone of standardised immunophenotyping.",
+  refs:[["Maecker, McCoy & Nussenblatt 2012","10.1038/nri3158"],["Cossarizza et al. 2019","10.1002/eji.201970107"]]},
+
+ {id:"hiv",title:"Case 2 · The Vanishing Helpers",level:"hs",sample:"Peripheral blood (PBMC)",emoji:"🦠",
+  story:"Jordan, 34, has had weight loss, oral thrush and recurrent pneumonia. The clinic sends blood for a lymphocyte subset panel. Something is missing.",
+  pops:[["CD4 T cells","T4",0.09],["CD8 T cells",mix(A.T8,{"HLA-DR":2}),0.40],["B cells","Bk",0.05],["B cells","Bl",0.03],["NK cells","NK",0.09],["Monocytes","Mono",0.30],["Granulocytes","Gran",0.04]],
+  targets:["CD4 T cells","CD8 T cells"],
+  required:["CD3","CD4","CD8"], suggested:["CD45","CD3","CD4","CD8","HLA-DR"],
+  labels:["CD4 T cells","CD8 T cells","B cells","NK cells","Monocytes","T cells (all)","Dead cells"],
+  coach:["Gate lymphocytes on FSC-A vs SSC-A (low SSC).","In lymphocytes, plot CD3 vs SSC-A and gate the CD3+ T cells.","In T cells, use the Quadrant tool on CD4 vs CD8.","Label the CD4+CD8− quadrant 'CD4 T cells' and the CD4−CD8+ quadrant 'CD8 T cells'.","Divide %CD4 by %CD8 for the ratio. Notice the CD8 cells are HLA-DR+ (activated)."],
+  q:{text:"What is the CD4:CD8 ratio? (normal ≈ 1–3.5)",unit:"",calc:t=>t["CD4 T cells"]/t["CD8 T cells"],tol:0.25},
+  dx:{q:"What's the most likely explanation?",opts:["Inverted CD4:CD8 ratio with CD4 depletion and activated CD8 cells, consistent with advanced HIV infection","Normal immune profile","Chronic lymphocytic leukaemia","T-cell acute lymphoblastic leukaemia"],a:0},
+  explain:"HIV infects CD4 T cells through the CD4 receptor and depletes them, first in the gut and then in blood. A CD4:CD8 ratio below 1 with chronically activated (HLA-DR+) CD8 cells is classic. Absolute CD4 counts below 200/µL define AIDS and trigger prophylaxis against opportunistic infections such as Pneumocystis and Candida.",
+  refs:[["Mehandru et al. 2004","10.1084/jem.20041196"],["Maecker, McCoy & Nussenblatt 2012","10.1038/nri3158"]]},
+
+ {id:"cll",title:"Case 3 · One Clone to Rule Them All",level:"ug",sample:"Peripheral blood",emoji:"🧪",
+  story:"Mr. Patel, 68, had a routine blood count: lymphocytes are 28 × 10⁹/L (normal < 4). He feels well but has small, painless lymph nodes in his neck.",
+  pops:[["CLL cells","CLL",0.62],["Normal B cells","Bl",0.015],["Normal B cells","Bk",0.015],["T cells","T4",0.12],["T cells","T8",0.06],["NK cells","NK",0.04],["Monocytes","Mono",0.10],["Granulocytes","Gran",0.03]],
+  targets:["CLL cells","T cells"],
+  required:["CD19","CD5","Kappa","Lambda"], suggested:["CD45","CD19","CD5","CD23","Kappa","Lambda"],
+  labels:["CLL cells","Normal B cells","T cells","NK cells","Monocytes","Lymphocytes (all)","Dead cells"],
+  coach:["Gate lymphocytes on FSC-A vs SSC-A, excluding low-FSC debris.","Plot CD19 vs CD5: T cells are CD5+CD19−; the odd population is CD19+CD5+.","Gate the CD19+CD5+ cells and check CD23 (bright on CLL).","Inside the clone, plot Kappa vs Lambda. A clone uses only one light chain."],
+  q:{text:"What percentage of lymphocytes are CD19+CD5+ CLL cells?",unit:"%",calc:t=>100*t["CLL cells"]/(t["CLL cells"]+t["Normal B cells"]+t["T cells"]+t["NK cells"]),tol:0.15},
+  dx:{q:"Your interpretation?",opts:["Kappa-restricted CD5+CD23+ B-cell clone with dim CD20 and dim light chain: chronic lymphocytic leukaemia","Reactive lymphocytosis after a viral infection","Mantle cell lymphoma (CD5+CD23−)","Normal polyclonal B cells"],a:0},
+  explain:"CLL cells co-express the B-cell marker CD19 with the T-cell antigen CD5, are CD23-bright, and show dim CD20 and dim surface immunoglobulin restricted to a single light chain. Light-chain restriction proves monoclonality. iwCLL criteria need ≥5 × 10⁹/L clonal B cells. Mantle cell lymphoma is also CD5+ but usually CD23−.",
+  refs:[["Hallek et al. 2018 (iwCLL)","10.1182/blood-2017-09-806398"],["van Dongen et al. 2012 (EuroFlow)","10.1038/leu.2012.120"]]},
+
+ {id:"aml",title:"Case 4 · Blasts in the Marrow",level:"ug",sample:"Bone marrow aspirate",emoji:"🦴",
+  story:"Ms. Okafor, 54, has had three weeks of fatigue, bruising and fevers. Her blood count shows anaemia and low platelets. The haematologist sends a bone marrow aspirate: are there blasts, and of which lineage?",
+  pops:[["Myeloid blasts","MyBlast",0.38],["Granulocytes","Gran",0.30],["Monocytes","Mono",0.08],["Lymphocytes","T4",0.10],["Lymphocytes","T8",0.06],["Lymphocytes","Bk",0.04],["Lymphocytes","NK",0.04]],
+  targets:["Myeloid blasts","Granulocytes","Lymphocytes"],
+  required:["CD45","CD34","CD117"], suggested:["CD45","CD34","CD117","CD33","HLA-DR","CD19"],
+  labels:["Myeloid blasts","B lymphoblasts","Granulocytes","Monocytes","Lymphocytes","Dead cells"],
+  coach:["Plot CD45 vs SSC-A, the classic 'blast gate' plot.","Lymphocytes are CD45-bright with low SSC; granulocytes have high SSC; blasts sit at CD45-dim, low SSC.","Gate the CD45-dim/low-SSC cluster, then confirm CD34+ and CD117+ (myeloid progenitor).","For the blast %, count blasts out of all CD45+ cells."],
+  q:{text:"What percentage of CD45+ marrow cells are blasts?",unit:"%",calc:t=>100*t["Myeloid blasts"]/(t["Myeloid blasts"]+t["Granulocytes"]+t["Monocytes"]+t["Lymphocytes"]),tol:0.15},
+  dx:{q:"Diagnosis?",opts:["Acute myeloid leukaemia: ≥20% CD34+CD117+CD33+ myeloid blasts","B-cell acute lymphoblastic leukaemia","Myelodysplastic syndrome with <5% blasts","Reactive marrow after infection"],a:0},
+  explain:"The CD45 vs SSC plot separates marrow populations: blasts are CD45-dim with low side scatter. Blasts that are CD34+, CD117+, CD33+, CD13+ and HLA-DR+ are myeloid. At ≥20% blasts this is AML (ELN 2022 lowers the threshold to 10% for some genetically defined types). Lineage assignment guides treatment.",
+  refs:[["Döhner et al. 2022 (ELN AML)","10.1182/blood.2022016867"],["van Dongen et al. 2012 (EuroFlow)","10.1038/leu.2012.120"]]},
+
+ {id:"ball",title:"Case 5 · The Young Patient",level:"gr",sample:"Bone marrow aspirate",emoji:"🧒",
+  story:"Sam, 6, has bone pain, pallor and fever. The blood film shows small blasts. Myeloid or lymphoid? The answer changes the whole treatment plan.",
+  pops:[["B lymphoblasts","BBlast",0.62],["Granulocytes","Gran",0.14],["Monocytes","Mono",0.04],["T cells","T4",0.08],["T cells","T8",0.05],["Mature B cells","Bk",0.02],["Mature B cells","Bl",0.01],["NK cells","NK",0.04]],
+  targets:["B lymphoblasts","T cells","Granulocytes"],
+  required:["CD19","CD10","CD34"], suggested:["Live/Dead dye","CD45","CD19","CD10","CD34","CD20","CD3","CD33"],
+  labels:["B lymphoblasts","Myeloid blasts","Mature B cells","T cells","Granulocytes","Monocytes","Dead cells"],
+  coach:["Exclude doublets: FSC-A vs FSC-H, gate the diagonal.","Exclude dead cells: Live/Dead dye vs SSC-A, keep dye-negative cells.","CD45 vs SSC-A: blasts are CD45-dim with low SSC.","CD19 vs CD10: lymphoblasts are CD19+CD10-bright, and also CD34+ and CD20−. Mature B cells are CD20+CD10−."],
+  q:{text:"What percentage of live CD45+ singlets are B lymphoblasts?",unit:"%",calc:t=>100*t["B lymphoblasts"]/(t["B lymphoblasts"]+t["Granulocytes"]+t["Monocytes"]+t["T cells"]+t["Mature B cells"]+t["NK cells"]),tol:0.15},
+  dx:{q:"Diagnosis?",opts:["B-cell acute lymphoblastic leukaemia (CD19+CD10+CD34+, CD20−, CD45-dim)","Acute myeloid leukaemia","Hematogones (normal B precursors) in a regenerating marrow","Burkitt lymphoma"],a:0},
+  explain:"B-ALL blasts are early B precursors: CD19+, CD10 (CALLA)-bright, CD34+, CD20 negative or dim, CD45-dim. Unlike hematogones, which show a smooth maturation continuum, the leukaemic blasts form a tight, expanded cluster. B-ALL is the most common childhood cancer and is highly curable; CD19 is also the target of CAR-T therapy (see Case 7).",
+  refs:[["van Dongen et al. 2012 (EuroFlow)","10.1038/leu.2012.120"],["Campo et al. 2011","10.1182/blood-2011-01-293050"]]},
+
+ {id:"tumor",title:"Case 6 · Inside the Tumour",level:"gr",sample:"Lung tumour biopsy (dissociated)",emoji:"🫁",
+  story:"Dr. Chen's lab receives a dissociated non-small-cell lung cancer resection. The oncologist asks: is this tumour 'hot', and could the patient benefit from anti-PD-1 therapy?",
+  pops:[["Tumour cells","Tumor",0.42],["Exhausted CD8 T cells","T8ex",0.12],["Non-exhausted CD8 T cells","T8tum",0.05],["CD4 T cells","T4",0.08],["Tregs","Treg",0.04],["Macrophages",mix(A.Mono,{"PD-L1":2}),0.16],["B cells","Bk",0.03]],
+  targets:["Tumour cells","Exhausted CD8 T cells","Tregs"],
+  required:["CD45","EpCAM","CD8","PD-1","CD4","FOXP3"], suggested:["Live/Dead dye","CD45","EpCAM","CD3","CD8","PD-1","CD4","FOXP3"],
+  labels:["Tumour cells","Exhausted CD8 T cells","Non-exhausted CD8 T cells","Tregs","CD4 T cells","Macrophages","Dead cells"],
+  coach:["Singlets (FSC-A vs FSC-H), then live cells (Live/Dead dye negative). Tumour digests have many dead cells.","CD45 vs EpCAM: CD45−EpCAM+ are tumour cells, CD45+ are immune infiltrate.","In CD45+ cells, gate CD8+ cells, then PD-1-high (exhausted).","In CD4+ cells, FOXP3+ cells are Tregs."],
+  q:{text:"What percentage of CD8 T cells are PD-1-high (exhausted)?",unit:"%",calc:t=>100*t["Exhausted CD8 T cells"]/(t["Exhausted CD8 T cells"]+t["Non-exhausted CD8 T cells"]),tol:0.15},
+  dx:{q:"How would you summarise the tumour immune phenotype?",opts:["T-cell-inflamed ('hot') tumour: PD-L1+ tumour cells with abundant PD-1-high exhausted CD8 T cells, so a candidate for PD-1 blockade","Immune desert: no T cells, so checkpoint blockade unlikely to work","Lymphoma infiltrating the lung","Sample contaminated with blood"],a:0},
+  explain:"Tumours that are infiltrated by CD8 T cells and express PD-L1 tend to respond better to anti-PD-1/PD-L1 drugs. PD-1-high (often TIM-3+) CD8 cells are tumour-reactive but 'exhausted'; PD-1 blockade can reinvigorate them. Tregs (CD4+FOXP3+) suppress anti-tumour immunity. FOXP3 is intracellular, so the cells must be fixed and permeabilised.",
+  refs:[["Tumeh et al. 2014","10.1038/nature13954"],["Cossarizza et al. 2019","10.1002/eji.201970107"]]},
+
+ {id:"cart",title:"Case 7 · The Escape Artist",level:"pi",sample:"Bone marrow, day 90 after CAR-T",emoji:"🎯",
+  story:"Alex, 12, had relapsed B-ALL and received CD19-directed CAR-T cells. Day-28 marrow was in remission. At day 90 the blood counts are dropping again. Are the CAR-T cells still there, and what are the leukaemia cells doing?",
+  pops:[["CAR-T cells","CAR8",0.06],["CAR-T cells","CAR4",0.04],["T cells","T4",0.10],["T cells","T8",0.08],["CD19-negative blasts","BBlast19neg",0.34],["Granulocytes","Gran",0.28],["Monocytes","Mono",0.06],["NK cells","NK",0.04]],
+  targets:["CAR-T cells","CD19-negative blasts"],
+  required:["CD3","CAR (anti-FMC63)","CD19","CD22","CD10"], suggested:["Live/Dead dye","CD45","CD3","CAR (anti-FMC63)","CD19","CD22","CD10","CD34"],
+  labels:["CAR-T cells","T cells","CD19-negative blasts","Normal B cells","Granulocytes","Monocytes","Dead cells"],
+  coach:["Singlets → live → CD45+.","CD3 vs CAR: CAR+ cells among CD3+ T cells are the infused product.","CD19 is the CAR target. Look for blasts with CD22 vs CD10 instead of relying on CD19.","Check whether the CD10+CD22+ blasts express CD19."],
+  q:{text:"What percentage of T cells (CD3+) are CAR+?",unit:"%",calc:t=>100*t["CAR-T cells"]/(t["CAR-T cells"]+t["T cells"]),tol:0.2},
+  dx:{q:"What has happened?",opts:["CD19-negative relapse (antigen escape): CD22+CD10+CD34+ blasts lacking CD19, despite persisting CAR-T cells","CAR-T cells have disappeared, so a CD19+ relapse","Complete remission with B-cell aplasia","Cytokine release syndrome"],a:0},
+  explain:"After CD19-CAR-T therapy, about a quarter to a third of B-ALL relapses are CD19-negative. Leukaemia cells escape through CD19 mutations, splicing or lineage switch while the CAR-T cells persist. Gating on CD19 alone would miss them, so panels add CD22, CD10, CD34 and CD24. Alternatives include CD22-CAR or dual-targeting CARs.",
+  refs:[["Maude et al. 2018","10.1056/NEJMoa1709866"],["Orlando et al. 2018","10.1038/s41591-018-0146-z"]]},
+
+ {id:"sezary",title:"Case 8 · The Itchy Red Skin",level:"pi",sample:"Peripheral blood",emoji:"🩹",
+  story:"Mr. Laurent, 71, has had red, intensely itchy skin over his whole body for a year, with enlarged lymph nodes. A dermatologist suspects a cutaneous T-cell lymphoma with blood involvement.",
+  pops:[["Sézary cells","Sezary",0.40],["Normal CD4 T cells","T4",0.10],["CD8 T cells","T8",0.03],["B cells","Bk",0.03],["B cells","Bl",0.02],["NK cells","NK",0.05],["Monocytes","Mono",0.33],["Granulocytes","Gran",0.04]],
+  targets:["Sézary cells","Normal CD4 T cells","CD8 T cells"],
+  required:["CD3","CD4","CD8","CD7","CD26"], suggested:["Live/Dead dye","CD45","CD3","CD4","CD8","CD7","CD26"],
+  labels:["Sézary cells","Normal CD4 T cells","CD8 T cells","B cells","NK cells","Monocytes","Dead cells"],
+  coach:["Singlets → live → lymphocytes → CD3+ (note the Sézary cells are CD3-dim).","CD4 vs CD8: the CD4 compartment is huge.","In CD4+ cells, plot CD7 vs CD26: Sézary cells are CD7−CD26−.","ISCL criteria: CD4+CD26− ≥ 30% or CD4+CD7− ≥ 40% of CD4 cells, or CD4:CD8 ≥ 10."],
+  q:{text:"What percentage of CD4 T cells are CD26-negative?",unit:"%",calc:t=>100*t["Sézary cells"]/(t["Sézary cells"]+t["Normal CD4 T cells"]),tol:0.15},
+  dx:{q:"Your conclusion?",opts:["Sézary syndrome: expanded CD4+CD7−CD26− T-cell clone with CD4:CD8 > 10 (blood stage B2)","Atopic dermatitis with reactive T cells","HIV infection","T-cell acute lymphoblastic leukaemia"],a:0},
+  explain:"Sézary cells are malignant skin-homing CD4 T cells that often lose CD7 and CD26 and show dim CD3. Blood involvement (B2) is defined by flow cytometry: ≥1000/µL Sézary cells, or CD4:CD8 ≥ 10, CD4+CD7− ≥ 40% or CD4+CD26− ≥ 30%. Losing normal T-cell antigens ('antigen loss') is a recurring clue to T-cell lymphoma.",
+  refs:[["Olsen et al. 2011","10.1200/JCO.2010.32.0630"],["Campo et al. 2011","10.1182/blood-2011-01-293050"]]},
+];
+const LEVEL_ORDER={hs:0,ug:1,gr:2,pi:3};
+
+/* population colours for the truth overlay */
+const PALETTE=["#60a5fa","#f472b6","#4ade80","#fbbf24","#c084fc","#22d3ee","#fb923c","#f87171","#a3e635","#e879f9"];
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const GAME_ID="flowquest";
+const SAVE_KEY="oncoarcade."+GAME_ID+".save";
+let P={level:"hs",score:0,best:{}};
+try{P=Object.assign(P,JSON.parse(localStorage.getItem(SAVE_KEY))||{});}catch(e){}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(P));
+  const solved=Object.keys(P.best).length;
+  localStorage.setItem("oncoarcade.progress."+GAME_ID,JSON.stringify({pct:Math.round(100*solved/CASES.length),score:P.score,updated:Date.now()}));}catch(e){}}
+
+let M=null; // current mission
+const $=id=>document.getElementById(id);
+const lvl=()=>LEVELS.find(l=>l.id===P.level);
+const PHONE=()=>window.matchMedia("(max-width:700px)").matches;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const doi=(d,l)=>`<a href="https://doi.org/${d.replace(/\(/g,"%28").replace(/\)/g,"%29")}" target="_blank" rel="noopener">${esc(l)}</a>`;
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display="none",2600);}
+function stats(){$("sLevel").textContent=lvl().name;$("sSolved").textContent=Object.keys(P.best).length;$("sTotal").textContent=CASES.length;$("sScore").textContent=P.score;}
+
+/* =========================================================
+   STEPPER
+   ========================================================= */
+const STEPS=["Sample","Panel","Acquire","Gate","Identify","Solve"];
+function stepper(cur,keep){
+  if(!keep)window.scrollTo(0,0);
+  $("stepper").innerHTML=cur<0?"":STEPS.map((s,i)=>`<div class="step ${i<cur?"done":i===cur?"cur":""}"><b>${i+1}. ${s}</b>${["Receive","Choose markers","Run cytometer","Draw gates","Label populations","Interpret"][i]}</div>`).join("");
+}
+
+/* =========================================================
+   SCREEN 0: mission select
+   ========================================================= */
+function home(){
+  M=null; stepper(-1); stats();
+  $("screen").innerHTML=`
+  <div class="panel">
+    <h2>Choose your lab level</h2>
+    <div class="levels">${LEVELS.map(l=>`<button class="level${l.id===P.level?" sel":""}" data-l="${l.id}"><b>${l.name}</b> <span class="muted">· ${l.who}</span><small>${l.d}</small></button>`).join("")}</div>
+    <h3>Case files</h3>
+    <div class="muted" style="font-size:13px">Any case can be played at any level. The badge shows the recommended starting level.</div>
+    <div class="cases">${CASES.map(c=>{const b=P.best[c.id+"@"+P.level];const rec=LEVELS.find(l=>l.id===c.level);
+      return `<button class="case" data-c="${c.id}"><div style="font-size:28px">${c.emoji}</div><div class="t">${esc(c.title)}</div>
+      <div class="muted" style="font-size:13px">${esc(c.sample)}</div>
+      <div class="tags"><span>Recommended: ${rec.name}</span>${b!=null?`<span style="color:var(--good)">Best at this level: ${b}/100</span>`:""}</div>
+      ${b!=null?`<div class="stars">${"★".repeat(Math.round(b/20))}${"☆".repeat(5-Math.round(b/20))}</div>`:""}</button>`}).join("")}</div>
+  </div>`;
+  document.querySelectorAll(".level").forEach(b=>b.onclick=()=>{P.level=b.dataset.l;save();home();});
+  document.querySelectorAll(".case").forEach(b=>b.onclick=()=>startCase(b.dataset.c));
+}
+
+/* =========================================================
+   SCREEN 1: sample
+   ========================================================= */
+function startCase(id){
+  const c=CASES.find(x=>x.id===id);
+  M={c,lv:lvl(),panel:[],fluor:{},comp:false,penalty:0,events:null,params:[],gates:[],cur:"root",axes:{x:"FSC-A",y:"SSC-A"},tool:"rect",
+     truthShown:false,hinted:false,idResult:null,restains:0};
+  stepper(0);
+  $("screen").innerHTML=`<div class="panel"><div class="story">
+    <svg viewBox="0 0 120 170" width="120" aria-hidden="true"><rect x="38" y="6" width="44" height="14" rx="3" fill="#7c3aed"/><path d="M42 20h36v110a18 18 0 0 1-36 0z" fill="#1a2340" stroke="#97a2c4" stroke-width="2"/><path d="M44 70h32v60a16 16 0 0 1-32 0z" fill="${c.id==="tumor"?"#f9a8d4":"#dc2626"}" opacity=".8"/><text x="60" y="160" fill="#97a2c4" font-size="10" text-anchor="middle">${esc(c.sample.split(" ")[0])}</text></svg>
+    <div><div class="muted">${esc(c.title)}</div><h2 style="font-size:22px">${c.emoji} Sample received: ${esc(c.sample)}</h2>
+    <p style="font-size:15.5px">${esc(c.story)}</p>
+    <p class="muted">Level: <b>${M.lv.name}</b> · Max colours: <b>${M.lv.max}</b>${M.lv.dead?" · Expect dead cells and doublets":""}${M.lv.debris&&!M.lv.dead?" · Expect debris":""}${M.lv.spill?" · Fluorochrome choice and compensation":""}</p>
+    <div class="note info"><b>Your goal:</b> identify ${c.targets.map(t=>`<b>${esc(t)}</b>`).join(", ")}, then answer: <i>${esc(c.q.text)}</i></div>
+    <p style="margin-top:14px"><button class="btn" id="back">◀ Cases</button> <button class="btn primary" id="go">Design antibody panel ▶</button></p></div></div></div>`;
+  $("back").onclick=home; $("go").onclick=panelScreen;
+}
+
+/* =========================================================
+   SCREEN 2: panel
+   ========================================================= */
+function panelScreen(){
+  stepper(1); const c=M.c, L=M.lv;
+  const fl=Object.keys(FLUORS);
+  const draw=()=>{
+    const sug=L.coach?c.suggested:[];
+    $("screen").innerHTML=`<div class="grid2"><div class="panel">
+      <h2>Build your antibody panel <span class="muted" style="font-size:14px">(${M.panel.length}/${L.max} colours)</span></h2>
+      ${L.coach?`<div class="coach">🧑‍🔬 <b>Coach:</b> highlighted markers make a good panel for this case. Tap a marker to read what it detects.</div>`:""}
+      ${MK_GROUPS.map(g=>`<h3>${g}</h3><div class="markers">${Object.entries(MARKERS).filter(([,v])=>v.g===g).map(([k])=>`<button class="mk${M.panel.includes(k)?" sel":""}${sug.includes(k)?" sug":""}" data-m="${esc(k)}"><b>${esc(k)}</b></button>`).join("")}</div>`).join("")}
+      <div class="mkinfo" id="mkinfo">Tap a marker to add or remove it.</div>
+    </div>
+    <div class="panel"><h2>Your panel</h2>
+      <div class="chosen">${M.panel.length?M.panel.map(k=>`<div class="row"><span style="flex:1"><b>${esc(k)}</b></span>${L.fluor?`<select data-f="${esc(k)}">${fl.map(f=>`<option ${M.fluor[k]===f?"selected":""} ${Object.values(M.fluor).includes(f)&&M.fluor[k]!==f?"disabled":""}>${f}</option>`).join("")}</select><small class="muted">${"●".repeat(FLUORS[M.fluor[k]]||0)}</small>`:""}<button class="btn small" data-rm="${esc(k)}">✕</button></div>`).join(""):`<div class="muted">No markers yet.</div>`}</div>
+      ${L.fluor?`<div class="note info" style="font-size:12.5px">Brightness: ● dim … ●●●●● bright. Put <b>dim antigens</b> (CD25, PD-1, Kappa/Lambda on CLL, CD3 on Sézary cells) on bright dyes such as PE or BV421. Spillover pairs: FITC→PE, PE→PE-CF594, BV421→BV510, APC→APC-Cy7.</div>`:""}
+      ${!L.coach?`<p><button class="btn small" id="hint">💡 Suggest a panel (−10)</button></p>`:""}
+      <p><button class="btn" id="back">◀ Back</button> <button class="btn primary" id="go" ${M.panel.length?"":"disabled"}>Stain &amp; load sample ▶</button></p>
+    </div></div>
+    <div class="mbar"><span class="grow"><b style="color:var(--text)">${M.panel.length}/${L.max}</b> colours<br>${M.panel.slice(0,4).map(esc).join(", ")}${M.panel.length>4?"…":""}</span><button class="btn primary" id="go2" ${M.panel.length?"":"disabled"}>Stain &amp; load ▶</button></div>`;
+    document.querySelectorAll(".mk").forEach(b=>b.onclick=()=>{const k=b.dataset.m;
+      if(M.panel.includes(k)){M.panel=M.panel.filter(x=>x!==k);delete M.fluor[k];}
+      else{ if(M.panel.length>=L.max){toast(`Your cytometer has ${L.max} colours. Remove a marker first.`);return;}
+        M.panel.push(k); if(L.fluor){M.fluor[k]=fl.find(f=>!Object.values(M.fluor).includes(f));} }
+      draw(); $("mkinfo").innerHTML=`<b>${esc(k)}</b>: ${esc(MARKERS[k].d)}`;});
+    document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{const k=b.dataset.rm;M.panel=M.panel.filter(x=>x!==k);delete M.fluor[k];draw();});
+    document.querySelectorAll("[data-f]").forEach(s=>s.onchange=()=>{M.fluor[s.dataset.f]=s.value;draw();});
+    if($("hint"))$("hint").onclick=()=>{M.penalty+=10;M.hinted=true;toast("Suggested panel: "+c.suggested.slice(0,L.max).join(", ")+"  (−10)");
+      M.panel=c.suggested.slice(0,L.max);M.fluor={};if(L.fluor)M.panel.forEach((k,i)=>M.fluor[k]=fl[i]);draw();};
+    $("back").onclick=()=>startCase(c.id);
+    $("go").onclick=acquireScreen; $("go2").onclick=acquireScreen;
+  };
+  draw();
+}
+
+/* =========================================================
+   SCREEN 3: acquire  +  event simulation
+   ========================================================= */
+let seed=1;
+function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+function gauss(){let u=0,v=0;while(!u)u=rnd();v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const clip=v=>v<0?0:v>1023?1023:v;
+
+function simulate(){
+  const c=M.c,L=M.lv; seed=(Date.now()&0xffffffff)>>>0;
+  const params=["FSC-A","FSC-H","SSC-A",...M.panel];
+  const N=L.events;
+  // population list with fractions, plus artefacts
+  let pops=c.pops.map(([label,arch,f])=>({label,a:typeof arch==="string"?A[arch]:arch,f}));
+  const art=[]; if(L.debris)art.push(["Debris",0.08]); if(L.dead)art.push(["Dead cells",0.11]); if(L.doublets)art.push(["Doublets",0.06]);
+  const artF=art.reduce((s,x)=>s+x[1],0), tot=pops.reduce((s,p)=>s+p.f,0);
+  pops.forEach(p=>p.f=p.f/tot*(1-artF));
+  const cum=[];let acc=0;pops.forEach(p=>{acc+=p.f;cum.push(acc)});
+  const pick=()=>{const r=rnd()*(1-artF);for(let i=0;i<cum.length;i++)if(r<=cum[i])return pops[i];return pops[pops.length-1];};
+  const bf=m=>L.fluor?(0.3+0.14*(FLUORS[M.fluor[m]]||3)):1;
+  const fluorExpr=(a,m)=>{const l=(a.m[m]||0);const b=bf(m);return clip(100+l*240*b+gauss()*(38+l*22*b));};
+  const cells=(a)=>{const s=1+gauss()*0.08;const fsc=clip(a.fsc*s+gauss()*25), ssc=clip(a.ssc*(1+gauss()*0.12)+gauss()*12);
+    return [fsc, clip(fsc*0.9+gauss()*12), ssc, ...M.panel.map(m=>m==="Live/Dead dye"?clip(100+gauss()*35):fluorExpr(a,m))];};
+  const ev=[], lab=[];
+  for(let i=0;i<N;i++){
+    let r=rnd(), row, label;
+    if(r<artF){ // artefacts
+      let k=r, t=null; for(const [n,f] of art){ if(k<f){t=n;break;} k-=f; }
+      if(t==="Debris"){const f=clip(40+Math.abs(gauss())*70), s=clip(30+Math.abs(gauss())*90);
+        row=[f,clip(f*0.85+gauss()*15),s,...M.panel.map(()=>clip(80+Math.abs(gauss())*120))];label="Debris";}
+      else if(t==="Dead cells"){const p=pick();row=cells(p.a);row[0]=clip(row[0]*0.7);row[1]=clip(row[0]*0.9+gauss()*12);row[2]=clip(row[2]*1.15);
+        for(let j=3;j<row.length;j++){const m=M.panel[j-3]; row[j]= m==="Live/Dead dye"?clip(800+gauss()*60):clip(row[j]+140+Math.abs(gauss())*90);} label="Dead cells";}
+      else {const p1=pick(),p2=pick(),r1=cells(p1.a),r2=cells(p2.a);
+        row=[clip(Math.min(1023,r1[0]+r2[0]*0.85)),clip(Math.max(r1[1],r2[1])*1.05+gauss()*10),clip((r1[2]+r2[2])*0.75)];
+        for(let j=3;j<r1.length;j++)row.push(clip(Math.max(r1[j],r2[j])+gauss()*15)); label="Doublets";}
+    } else { const p=pick(); row=cells(p.a); label=p.label; }
+    ev.push(row); lab.push(label);
+  }
+  // spillover (PI level, uncompensated)
+  if(L.spill&&!M.comp){
+    for(const [src,dst,k] of SPILL){
+      const si=M.panel.findIndex(m=>M.fluor[m]===src), di=M.panel.findIndex(m=>M.fluor[m]===dst);
+      if(si<0||di<0)continue;
+      for(const r of ev) r[3+di]=clip(r[3+di]+k*Math.max(0,r[3+si]-100));
+    }
+  }
+  M.params=params; M.events=ev; M.labels=lab; M._root=null; M.focus=[];
+  M.popNames=[...new Set(c.pops.map(p=>p[0]))];
+  M.gates=[]; M.cur="root"; M.axes={x:"FSC-A",y:"SSC-A"}; M.idResult=null; M.truthShown=false;
+}
+
+function acquireScreen(){
+  stepper(2); const L=M.lv;
+  const spillPairs=L.spill?SPILL.filter(([s,d])=>Object.values(M.fluor).includes(s)&&Object.values(M.fluor).includes(d)):[];
+  $("screen").innerHTML=`<div class="panel"><h2>🧫 Load the cytometer</h2>
+    <p>Stained with: ${M.panel.map(m=>`<span class="kbd">${esc(m)}${L.fluor?" · "+M.fluor[m]:""}</span>`).join(" ")}</p>
+    <p class="muted">Events to record: <b>${L.events.toLocaleString()}</b>. Parameters: FSC-A, FSC-H (size), SSC-A (granularity) and ${M.panel.length} fluorescence channel(s).</p>
+    ${L.spill?`<div class="note info"><b>Compensation.</b> Fluorochromes emit into neighbouring detectors. Pairs in your panel that spill over: ${spillPairs.length?spillPairs.map(([s,d,k])=>`${s}→${d} (${Math.round(k*100)}%)`).join(", "):"none 🎉"}.<br>
+      <label style="display:inline-flex;gap:8px;align-items:center;margin-top:6px"><input type="checkbox" id="comp" ${M.comp?"checked":""}> Apply compensation matrix (from single-stained control beads)</label></div>`:""}
+    <div class="bar"><i id="prog"></i></div><div class="muted" id="ptxt">Ready.</div>
+    <p><button class="btn" id="back">◀ Panel</button> <button class="btn primary" id="run">▶ Acquire</button></p></div>`;
+  if($("comp"))$("comp").onchange=e=>M.comp=e.target.checked;
+  $("back").onclick=panelScreen;
+  $("run").onclick=()=>{
+    $("run").disabled=true; let p=0;
+    const t=setInterval(()=>{p+=7+Math.random()*9;$("prog").style.width=Math.min(100,p)+"%";$("ptxt").textContent=`Acquiring… ${Math.min(L.events,Math.round(L.events*p/100)).toLocaleString()} events`;
+      if(p>=100){clearInterval(t);simulate();gateScreen();}},70);
+  };
+}
+
+/* =========================================================
+   GATING ENGINE
+   ========================================================= */
+function inShape(g,x,y){
+  if(g.type==="rect")return x>=g.x0&&x<=g.x1&&y>=g.y0&&y<=g.y1;
+  if(g.type==="poly"){let ins=false;const p=g.pts;for(let i=0,j=p.length-1;i<p.length;j=i++){const xi=p[i][0],yi=p[i][1],xj=p[j][0],yj=p[j][1];
+    if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))ins=!ins;}return ins;}
+  if(g.type==="quad"){const r=x>=g.cx,u=y>=g.cy;return (g.q===0&&!r&&u)||(g.q===1&&r&&u)||(g.q===2&&!r&&!u)||(g.q===3&&r&&!u);}
+  return false;
+}
+const gateById=id=>M.gates.find(g=>g.id===id);
+function members(id){ // memoised index arrays
+  if(id==="root"){ if(!M._root){M._root=M.events.map((_,i)=>i);} return M._root; }
+  const g=gateById(id); if(g._m)return g._m;
+  const par=members(g.parent), xi=M.params.indexOf(g.xp), yi=M.params.indexOf(g.yp);
+  g._m=par.filter(i=>inShape(g,M.events[i][xi],M.events[i][yi])); return g._m;
+}
+function invalidate(){M._root=null;M.gates.forEach(g=>g._m=null);}
+let gid=0;
+function addGate(shape){
+  const base={parent:M.cur,xp:M.axes.x,yp:M.axes.y,label:""};
+  if(shape.type==="quad"){
+    const nm=(q)=>{const xs=q%2===1?"+":"−",ys=q<2?"+":"−";return `${shortP(M.axes.x)}${xs} ${shortP(M.axes.y)}${ys}`;};
+    M.focus=[];
+    for(let q=0;q<4;q++){const g=Object.assign({id:"g"+(++gid),name:nm(q)},base,shape,{q});M.gates.push(g);M.focus.push(g.id);}
+  } else {const g=Object.assign({id:"g"+(++gid),name:"Gate "+(M.gates.length+1)},base,shape);M.gates.push(g);M.focus=[g.id];}
+  renderTree(); drawPlot();
+}
+const shortP=p=>p.replace(" (anti-FMC63)","").replace(" dye","");
+function removeGate(id){const kill=new Set([id]);let ch=true;while(ch){ch=false;M.gates.forEach(g=>{if(kill.has(g.parent)&&!kill.has(g.id)){kill.add(g.id);ch=true}})}
+  M.gates=M.gates.filter(g=>!kill.has(g.id)); if(kill.has(M.cur))M.cur="root"; renderTree(); drawPlot();}
+function pathTo(id){const p=[];let g=gateById(id);while(g){p.unshift(g.name);g=gateById(g.parent);}return ["All events",...p].join(" › ");}
+
+/* =========================================================
+   SCREEN 4/5: workspace
+   ========================================================= */
+let draft=null; // drawing in progress
+function gateScreen(){
+  stepper(3); const c=M.c, L=M.lv;
+  const opts=M.params.map(p=>`<option value="${esc(p)}">${esc(p)}${L.fluor&&M.fluor[p]?" · "+M.fluor[p]:""}</option>`).join("");
+  $("screen").innerHTML=`<div class="ws">
+   <div class="panel">
+     ${L.coach?`<details class="coach" ${PHONE()?"":"open"}><summary>🧑‍🔬 Gating coach</summary><ol>${c.coach.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></details>`:""}
+     <div class="toolbar">
+       <label class="muted" style="font-size:13px">X <select id="ax">${opts}</select></label>
+       <label class="muted" style="font-size:13px">Y <select id="ay">${opts}</select></label>
+       <button class="btn small" id="swap" title="Swap axes">⇄</button>
+       <span style="flex:1"></span>
+       <button class="btn small tool" data-t="rect">▭ Rectangle</button>
+       <button class="btn small tool" data-t="poly">⬠ Polygon</button>
+       <button class="btn small tool" data-t="quad">✚ Quadrant</button>
+     </div>
+     <div class="muted" id="viewing" style="font-size:13px;margin-bottom:6px"></div>
+     <div id="plotWrap"><canvas id="plot"></canvas></div>
+     <div class="toolbar" style="margin-top:8px">
+       <button class="btn small" id="closePoly" style="display:none">Close polygon</button>
+       <button class="btn small" id="cancelDraw" style="display:none">Cancel</button>
+       <span style="flex:1"></span>
+       ${!L.coach?`<button class="btn small" id="hint">💡 Gating strategy (−10)</button>`:""}
+       <button class="btn small" id="truth">👁 Reveal true populations (−10)</button>
+     </div>
+     <div id="truthLegend"></div>
+     <div class="gatebar" id="gatebar"></div>
+   </div>
+   <div class="panel">
+     <h2 style="font-size:16px">Gating hierarchy</h2>
+     <div class="muted" style="font-size:12.5px;margin-bottom:6px">Tap a gate to view its cells and gate inside it. Label your final populations.</div>
+     <div class="tree" id="tree"></div>
+     <div id="idbox"></div>
+     <p style="margin-top:12px"><button class="btn small" id="restain">↺ Re-stain (−10)</button>
+       <button class="btn primary" id="submitId">Submit identification ▶</button></p>
+   </div></div>
+   <div class="mbar"><button class="btn small" id="toTree">🌳 Hierarchy</button><span class="grow" id="mbarTxt"></span><button class="btn primary" id="submitId2">Submit ▶</button></div>`;
+  $("ax").value=M.axes.x;$("ay").value=M.axes.y;
+  $("ax").onchange=e=>{M.axes.x=e.target.value;draft=null;drawPlot();};
+  $("ay").onchange=e=>{M.axes.y=e.target.value;draft=null;drawPlot();};
+  $("swap").onclick=()=>{[M.axes.x,M.axes.y]=[M.axes.y,M.axes.x];$("ax").value=M.axes.x;$("ay").value=M.axes.y;draft=null;drawPlot();};
+  document.querySelectorAll(".tool").forEach(b=>b.onclick=()=>{M.tool=b.dataset.t;draft=null;setTools();drawPlot();});
+  $("closePoly").onclick=()=>finishPoly();
+  $("cancelDraw").onclick=()=>{draft=null;setTools();drawPlot();};
+  if($("hint"))$("hint").onclick=()=>{if(!M.hinted){M.penalty+=10;M.hinted=true;}
+    $("hint").outerHTML=""; const box=document.createElement("details");box.open=true;box.className="coach";box.innerHTML=`<summary>🧑‍🔬 Gating strategy</summary><ol>${c.coach.map(s=>`<li>${esc(s)}</li>`).join("")}</ol>`;$("viewing").before(box);};
+  $("truth").onclick=()=>{if(!M.truthShown){M.truthShown=true;M.penalty+=10;toast("True populations revealed (−10)");}M.showTruth=!M.showTruth;drawPlot();};
+  $("restain").onclick=()=>{M.penalty+=10;M.restains++;toast("Back to the bench: choose a new panel (−10)");panelScreen();};
+  $("submitId").onclick=identify; $("submitId2").onclick=()=>{identify();$("idbox").scrollIntoView({behavior:"smooth",block:"start"});};
+  $("toTree").onclick=()=>$("tree").scrollIntoView({behavior:"smooth",block:"start"});
+  setTools(); setupCanvas(); renderTree(); drawPlot();
+}
+function setTools(){document.querySelectorAll(".tool").forEach(b=>b.classList.toggle("on",b.dataset.t===M.tool));
+  const pd=draft&&draft.type==="poly"; if($("closePoly")){$("closePoly").style.display=pd?"":"none";$("cancelDraw").style.display=draft?"":"none";}}
+
+function renderTree(){
+  const t=$("tree"); if(!t)return;
+  const rows=[]; const walk=(pid,d)=>{M.gates.filter(g=>g.parent===pid).forEach(g=>{rows.push([g,d]);walk(g.id,d+1);});};
+  walk("root",1);
+  const rootN=members("root").length;
+  const lbls=M.c.labels;
+  t.innerHTML=`<div class="node${M.cur==="root"?" cur":""}" data-id="root"><div class="top"><b style="flex:1">All events</b></div><div class="st">${rootN.toLocaleString()} events</div></div>`+
+   rows.map(([g,d])=>{const n=members(g.id).length,pn=members(g.parent).length;
+    return `<div class="node${M.cur===g.id?" cur":""}" data-id="${g.id}" style="margin-left:${Math.min(d,6)*12}px">
+      <div class="top"><input value="${esc(g.name)}" data-name="${g.id}" aria-label="Gate name"><button class="x" data-del="${g.id}" title="Delete gate">×</button></div>
+      <div class="st">${esc(shortP(g.xp))} / ${esc(shortP(g.yp))} · <b>${n.toLocaleString()}</b> events · <b>${pn?(100*n/pn).toFixed(1):0}%</b> of parent · ${(100*n/rootN).toFixed(1)}% of total</div>
+      <select data-label="${g.id}"><option value="">— label as cell type —</option>${lbls.map(l=>`<option ${g.label===l?"selected":""}>${esc(l)}</option>`).join("")}</select></div>`;}).join("");
+  t.querySelectorAll(".node").forEach(n=>n.onclick=e=>{if(e.target.closest("input,select,button"))return;M.cur=n.dataset.id;draft=null;M.focus=[];
+    if(M.cur!=="root"){} renderTree();drawPlot();});
+  t.querySelectorAll("[data-name]").forEach(i=>i.onchange=()=>{gateById(i.dataset.name).name=i.value||"Gate";drawPlot();});
+  t.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>removeGate(b.dataset.del));
+  t.querySelectorAll("[data-label]").forEach(s=>s.onchange=()=>{gateById(s.dataset.label).label=s.value;renderGateBar();});
+  const v=$("viewing"); if(v)v.textContent="Viewing: "+(M.cur==="root"?"All events":pathTo(M.cur))+` (${members(M.cur).length.toLocaleString()} events)`;
+  renderGateBar();
+}
+/* quick controls under the plot: label / open / delete the gates just drawn (no scrolling needed on phones) */
+function renderGateBar(){
+  const bar=$("gatebar"); if(!bar)return;
+  M.focus=(M.focus||[]).filter(id=>gateById(id));
+  const lbls=M.c.labels;
+  let html=M.cur!=="root"?`<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" id="gbUp">◀ Up to ${esc(gateById(M.cur).parent==="root"?"All events":gateById(gateById(M.cur).parent).name)}</button></div>`:"";
+  if(M.focus.length){
+    html+=`<div class="muted" style="font-size:12px">Just drawn: name, label, or open a gate to gate inside it</div>`+M.focus.map(id=>{const g=gateById(id),n=members(id).length,pn=members(g.parent).length;
+      return `<div class="gb"><input value="${esc(g.name)}" data-gbn="${id}" aria-label="Gate name"><span class="acts"><button class="btn small" data-gbo="${id}">Open ▶</button><button class="btn small" data-gbd="${id}" aria-label="Delete gate">✕</button></span>
+      <span class="st">${n.toLocaleString()} events · ${pn?(100*n/pn).toFixed(1):0}% of parent</span>
+      <select data-gbl="${id}"><option value="">— label as cell type —</option>${lbls.map(l=>`<option ${g.label===l?"selected":""}>${esc(l)}</option>`).join("")}</select></div>`;}).join("");
+  } else if(!M.gates.length) html+=`<div class="muted" style="font-size:12.5px">${PHONE()?"Drag on the plot to draw a rectangle gate, or pick another tool.":"Drag on the plot to draw your first gate."}</div>`;
+  bar.innerHTML=html;
+  if($("gbUp"))$("gbUp").onclick=()=>{M.cur=gateById(M.cur).parent;M.focus=[];draft=null;renderTree();drawPlot();};
+  bar.querySelectorAll("[data-gbn]").forEach(i=>i.onchange=()=>{gateById(i.dataset.gbn).name=i.value||"Gate";renderTree();drawPlot();});
+  bar.querySelectorAll("[data-gbl]").forEach(s=>s.onchange=()=>{gateById(s.dataset.gbl).label=s.value;renderTree();});
+  bar.querySelectorAll("[data-gbo]").forEach(b=>b.onclick=()=>{M.cur=b.dataset.gbo;M.focus=[];draft=null;renderTree();drawPlot();$("plotWrap").scrollIntoView({behavior:"smooth",block:"center"});});
+  bar.querySelectorAll("[data-gbd]").forEach(b=>b.onclick=()=>removeGate(b.dataset.gbd));
+  const mt=$("mbarTxt"); if(mt){const lab=M.gates.filter(g=>g.label).length;mt.textContent=`${M.gates.length} gate${M.gates.length===1?"":"s"} · ${lab} labelled`;}
+}
+
+/* ---- canvas ---- */
+let cv,ctx,SZ=600,PAD=46;
+function setupCanvas(){
+  cv=$("plot"); ctx=cv.getContext("2d");
+  const resize=()=>{const r=cv.getBoundingClientRect();const dpr=window.devicePixelRatio||1;cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);SZ=r.width;ctx.setTransform(dpr,0,0,dpr,0,0);drawPlot();};
+  window.onresize=resize; setTimeout(resize,0);
+  const toData=e=>{const r=cv.getBoundingClientRect();const px=e.clientX-r.left,py=e.clientY-r.top;const w=SZ-PAD-10;
+    return [clip((px-PAD)/w*1023), clip((SZ-PAD-py)/w*1023), px, py];};
+  cv.onpointerdown=e=>{e.preventDefault();const [x,y]=toData(e);
+    if(M.tool==="rect"){draft={type:"rect",x0:x,y0:y,x1:x,y1:y,drag:true};cv.setPointerCapture(e.pointerId);}
+    else if(M.tool==="quad"){addGate({type:"quad",cx:x,cy:y});toast("Quadrant gates added: label them below the plot");}
+    else if(M.tool==="poly"){
+      if(!draft)draft={type:"poly",pts:[[x,y]]};
+      else{const f=draft.pts[0];const d=Math.hypot((f[0]-x)/1023*SZ,(f[1]-y)/1023*SZ);
+        if(draft.pts.length>=3&&d<(e.pointerType==="touch"?24:14)){finishPoly();return;} draft.pts.push([x,y]);}
+    }
+    setTools();drawPlot();};
+  cv.onpointermove=e=>{if(draft&&draft.type==="rect"&&draft.drag){const [x,y]=toData(e);draft.x1=x;draft.y1=y;drawPlot();}
+    else if(draft&&draft.type==="poly"){const [x,y]=toData(e);draft.hover=[x,y];drawPlot();}};
+  cv.onpointerup=e=>{if(draft&&draft.type==="rect"&&draft.drag){draft.drag=false;
+      const g={type:"rect",x0:Math.min(draft.x0,draft.x1),x1:Math.max(draft.x0,draft.x1),y0:Math.min(draft.y0,draft.y1),y1:Math.max(draft.y0,draft.y1)};
+      draft=null; if(g.x1-g.x0>8&&g.y1-g.y0>8)addGate(g); setTools(); drawPlot();}};
+  cv.ondblclick=()=>{if(draft&&draft.type==="poly")finishPoly();};
+}
+function finishPoly(){if(draft&&draft.pts.length>=3){const pts=draft.pts;draft=null;addGate({type:"poly",pts});}else toast("A polygon needs at least 3 points");setTools();drawPlot();}
+
+const CMAP=[[20,30,120],[30,90,220],[20,190,230],[60,220,120],[240,230,60],[250,140,40],[230,40,40]];
+function cmap(t){t=Math.max(0,Math.min(1,t))*(CMAP.length-1);const i=Math.floor(t),f=t-i,a=CMAP[i],b=CMAP[Math.min(i+1,CMAP.length-1)];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f];}
+function drawPlot(){
+  if(!ctx||!M||!M.events)return;
+  const W=SZ, w=W-PAD-10, xi=M.params.indexOf(M.axes.x), yi=M.params.indexOf(M.axes.y);
+  ctx.clearRect(0,0,W,W); ctx.fillStyle="#05080f"; ctx.fillRect(0,0,W,W);
+  const X=v=>PAD+v/1023*w, Y=v=>W-PAD-v/1023*w;
+  const idx=members(M.cur);
+  // density
+  const B=Math.max(60,Math.round(w/3)); const grid=new Uint16Array(B*B); let mx=1;
+  for(const i of idx){const e=M.events[i];const bx=Math.min(B-1,(e[xi]/1024*B)|0),by=Math.min(B-1,(e[yi]/1024*B)|0);const k=by*B+bx;grid[k]++;if(grid[k]>mx)mx=grid[k];}
+  const cell=w/B;
+  if(M.showTruth){
+    const names=M.popNames.concat(["Debris","Dead cells","Doublets"]);
+    for(const i of idx){const e=M.events[i];const n=names.indexOf(M.labels[i]);ctx.fillStyle=n<M.popNames.length?PALETTE[n%PALETTE.length]:(M.labels[i]==="Debris"?"#6b7280":M.labels[i]==="Dead cells"?"#7f1d1d":"#a16207");
+      ctx.fillRect(X(e[xi])-1,Y(e[yi])-1,2,2);}
+    $("truthLegend").innerHTML=`<div class="legendT">${names.filter(n=>M.labels.includes(n)).map((n)=>{const k=names.indexOf(n);const col=k<M.popNames.length?PALETTE[k%PALETTE.length]:(n==="Debris"?"#6b7280":n==="Dead cells"?"#7f1d1d":"#a16207");return `<span><i style="background:${col}"></i>${esc(n)}</span>`}).join("")}</div>`;
+  } else {
+    if($("truthLegend"))$("truthLegend").innerHTML="";
+    const lm=Math.log(mx+1);
+    for(let by=0;by<B;by++)for(let bx=0;bx<B;bx++){const c=grid[by*B+bx];if(!c)continue;const [r,g,b]=cmap(Math.log(c+1)/lm);
+      ctx.fillStyle=`rgb(${r|0},${g|0},${b|0})`;ctx.fillRect(PAD+bx*cell,W-PAD-(by+1)*cell,Math.ceil(cell),Math.ceil(cell));}
+  }
+  // axes
+  ctx.strokeStyle="#3a4670";ctx.lineWidth=1;ctx.strokeRect(PAD,10,w,w);
+  ctx.fillStyle="#97a2c4";ctx.font="11px system-ui";ctx.textAlign="center";
+  const ticks=p=>/^(FSC|SSC)/.test(p)?[[0,"0"],[256,"64K"],[512,"128K"],[768,"192K"],[1023,"262K"]]:[[100,"0"],[350,"10³"],[600,"10⁴"],[850,"10⁵"]];
+  for(const [v,l] of ticks(M.axes.x)){ctx.fillText(l,X(v),W-PAD+14);ctx.beginPath();ctx.moveTo(X(v),W-PAD);ctx.lineTo(X(v),W-PAD+4);ctx.stroke();}
+  ctx.textAlign="right";
+  for(const [v,l] of ticks(M.axes.y)){ctx.fillText(l,PAD-6,Y(v)+4);ctx.beginPath();ctx.moveTo(PAD-4,Y(v));ctx.lineTo(PAD,Y(v));ctx.stroke();}
+  ctx.textAlign="center";ctx.fillStyle="#e8ecf8";ctx.font="bold 12.5px system-ui";
+  const lab=p=>p+(M.lv.fluor&&M.fluor[p]?" ("+M.fluor[p]+")":"");
+  ctx.fillText(lab(M.axes.x),PAD+w/2,W-PAD+32);
+  ctx.save();ctx.translate(13,10+w/2);ctx.rotate(-Math.PI/2);ctx.fillText(lab(M.axes.y),0,0);ctx.restore();
+  // child gates of current on these axes
+  const kids=M.gates.filter(g=>g.parent===M.cur&&g.xp===M.axes.x&&g.yp===M.axes.y);
+  const pn=idx.length||1;
+  ctx.lineWidth=2;ctx.font="bold 12px system-ui";
+  const quadDone=new Set();
+  for(const g of kids){
+    const n=members(g.id).length, pct=(100*n/pn).toFixed(1)+"%";
+    ctx.strokeStyle="#fde047";ctx.fillStyle="#fde047";
+    if(g.type==="rect"){ctx.strokeRect(X(g.x0),Y(g.y1),X(g.x1)-X(g.x0),Y(g.y0)-Y(g.y1));ctx.textAlign="left";ctx.fillText(`${g.name} ${pct}`,X(g.x0)+3,Y(g.y1)-4);}
+    else if(g.type==="poly"){ctx.beginPath();g.pts.forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1])));ctx.closePath();ctx.stroke();
+      const cx=g.pts.reduce((s,p)=>s+p[0],0)/g.pts.length, top=Math.max(...g.pts.map(p=>p[1]));ctx.textAlign="center";ctx.fillText(`${g.name} ${pct}`,X(cx),Y(top)-5);}
+    else if(g.type==="quad"){const key=g.cx+","+g.cy;if(!quadDone.has(key)){quadDone.add(key);ctx.beginPath();ctx.moveTo(X(g.cx),10);ctx.lineTo(X(g.cx),W-PAD);ctx.moveTo(PAD,Y(g.cy));ctx.lineTo(PAD+w,Y(g.cy));ctx.stroke();}
+      const tx=g.q%2?PAD+w-6:PAD+6, ty=g.q<2?26:W-PAD-8;ctx.textAlign=g.q%2?"right":"left";ctx.fillText(pct,tx,ty);}
+  }
+  // draft
+  if(draft){ctx.strokeStyle="#22d3ee";ctx.setLineDash([5,4]);
+    if(draft.type==="rect")ctx.strokeRect(X(Math.min(draft.x0,draft.x1)),Y(Math.max(draft.y0,draft.y1)),Math.abs(X(draft.x1)-X(draft.x0)),Math.abs(Y(draft.y1)-Y(draft.y0)));
+    else{ctx.beginPath();draft.pts.forEach((p,i)=>i?ctx.lineTo(X(p[0]),Y(p[1])):ctx.moveTo(X(p[0]),Y(p[1])));if(draft.hover)ctx.lineTo(X(draft.hover[0]),Y(draft.hover[1]));ctx.stroke();
+      ctx.fillStyle="#22d3ee";draft.pts.forEach(p=>{ctx.beginPath();ctx.arc(X(p[0]),Y(p[1]),3.5,0,7);ctx.fill();});}
+    ctx.setLineDash([]);}
+  const v=$("viewing"); if(v)v.textContent="Viewing: "+(M.cur==="root"?"All events":pathTo(M.cur))+` (${idx.length.toLocaleString()} events)`;
+}
+
+/* =========================================================
+   IDENTIFY: score gates vs hidden truth
+   ========================================================= */
+function truthCounts(){const t={};M.labels.forEach(l=>t[l]=(t[l]||0)+1);M.popNames.forEach(n=>t[n]=t[n]||0);return t;}
+function identify(){
+  const c=M.c, T=truthCounts();
+  const rows=c.targets.map(tg=>{
+    const gs=M.gates.filter(g=>g.label===tg);
+    let best={f1:0,pur:0,rec:0,g:null};
+    for(const g of gs){const m=members(g.id);const hit=m.filter(i=>M.labels[i]===tg).length;const pur=m.length?hit/m.length:0,rec=T[tg]?hit/T[tg]:0;
+      const f1=pur+rec?2*pur*rec/(pur+rec):0; if(f1>best.f1)best={f1,pur,rec,g};}
+    return {tg,...best,labelled:gs.length>0};
+  });
+  const gateScore=Math.round(40*rows.reduce((s,r)=>s+Math.min(1,r.f1/0.85),0)/rows.length);
+  const req=c.required, have=req.filter(m=>M.panel.includes(m));
+  let panelScore=Math.round(20*have.length/req.length);
+  const notes=[];
+  if(M.lv.dead&&!M.panel.includes("Live/Dead dye")){panelScore=Math.max(0,panelScore-5);notes.push("No viability dye: dead cells stick antibodies non-specifically and contaminate your gates (−5).");}
+  if(M.lv.spill&&!M.comp){const pairs=SPILL.filter(([s,d])=>Object.values(M.fluor).includes(s)&&Object.values(M.fluor).includes(d));if(pairs.length){panelScore=Math.max(0,panelScore-5);notes.push("Spillover was not compensated, so populations smear diagonally (−5).");}}
+  if(M.lv.fluor){const dimOnDim=M.panel.filter(m=>{const lv=Math.max(...c.pops.map(p=>{const a=typeof p[1]==="string"?A[p[1]]:p[1];return a.m[m]||0;}));return lv===1&&FLUORS[M.fluor[m]]<=2;});
+    if(dimOnDim.length)notes.push(`Tip: ${dimOnDim.join(", ")} is dim on the key cells but sits on a dim fluorochrome. Brighter dyes give better separation.`);}
+  M.idResult={rows,gateScore,panelScore,missing:req.filter(m=>!M.panel.includes(m)),notes};
+  stepper(4,true);
+  $("idbox").innerHTML=`<div class="note ${gateScore>=30?"good":"bad"}"><b>Identification results</b>
+    <table class="res"><tr><th>Population</th><th>Purity</th><th>Recovery</th><th>Match</th></tr>
+    ${rows.map(r=>`<tr><td>${esc(r.tg)}</td><td>${r.labelled?(100*r.pur).toFixed(0)+"%":"–"}</td><td>${r.labelled?(100*r.rec).toFixed(0)+"%":"–"}</td><td>${!r.labelled?"❔ not labelled":r.f1>=0.85?"✅":r.f1>=0.6?"🟡":"❌"}</td></tr>`).join("")}</table>
+    <div style="margin-top:6px">Gating score: <b>${gateScore}/40</b> · Panel score: <b>${panelScore}/20</b>${M.idResult.missing.length?` (missing key markers: ${M.idResult.missing.map(esc).join(", ")})`:""}</div>
+    ${notes.map(n=>`<div style="margin-top:4px">• ${esc(n)}</div>`).join("")}
+    <div class="muted" style="margin-top:6px;font-size:12px">Purity = share of the gate that truly is that cell type. Recovery = share of that cell type captured by the gate.</div></div>
+    <p><button class="btn primary" id="toSolve">Solve the mystery ▶</button></p>`;
+  $("toSolve").onclick=solveScreen;
+  $("submitId").textContent="Re-submit identification";
+}
+
+/* =========================================================
+   SCREEN 6: solve
+   ========================================================= */
+function solveScreen(){
+  stepper(5); const c=M.c; let pick=null;
+  const lab=M.gates.filter(g=>g.label);
+  $("screen").innerHTML=`<div class="grid2"><div class="panel">
+    <h2>🕵️ Solve the mystery</h2>
+    <h3>1 · Quantitative read-out (20 pts)</h3>
+    <p>${esc(c.q.text)}</p>
+    <input class="num" id="qa" type="number" step="any" inputmode="decimal" placeholder="your answer"> ${esc(c.q.unit)}
+    <h3>2 · Diagnosis (20 pts)</h3>
+    <p>${esc(c.dx.q)}</p>
+    <div id="opts">${c.dx.opts.map((o,i)=>({o,i})).sort((a,b)=>((a.i*7+c.id.length)%5)-((b.i*7+c.id.length)%5)).map(x=>`<button class="opt" data-i="${x.i}">${esc(x.o)}</button>`).join("")}</div>
+    <p><button class="btn" id="back">◀ Back to gating</button> <button class="btn primary" id="submit" disabled>Submit report ▶</button></p>
+   </div>
+   <div class="panel"><h2 style="font-size:16px">Your gate statistics</h2>
+    <table class="res"><tr><th>Gate</th><th>Label</th><th>Events</th><th>% parent</th></tr>
+    ${M.gates.map(g=>{const n=members(g.id).length,pn=members(g.parent).length;return `<tr><td>${esc(g.name)}</td><td>${esc(g.label||"")}</td><td>${n.toLocaleString()}</td><td>${pn?(100*n/pn).toFixed(1):0}%</td></tr>`}).join("")||`<tr><td colspan=4 class="muted">No gates drawn.</td></tr>`}
+    </table>
+    <div class="muted" style="font-size:12px;margin-top:8px">Use event counts from your labelled gates to compute the answer.</div></div></div>`;
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{pick=+b.dataset.i;document.querySelectorAll(".opt").forEach(x=>x.classList.toggle("sel",x===b));$("submit").disabled=false;});
+  $("back").onclick=()=>{gateScreen(); if(M.idResult)identify();};
+  $("submit").onclick=()=>report(parseFloat($("qa").value),pick);
+}
+
+function report(ans,pick){
+  const c=M.c,T=truthCounts();
+  const truth=c.q.calc(T);
+  const err=isFinite(ans)?Math.abs(ans-truth)/Math.max(1e-9,Math.abs(truth)):Infinity;
+  const qScore=err<=c.q.tol?20:err<=c.q.tol*2?10:0;
+  const dScore=pick===c.dx.a?20:0;
+  const R=M.idResult;
+  const total=Math.max(0,R.panelScore+R.gateScore+qScore+dScore-M.penalty);
+  const key=c.id+"@"+P.level, prev=P.best[key];
+  if(prev==null||total>prev){P.score+=total-(prev||0);P.best[key]=total;}
+  save();stats();
+  const fmt=v=>c.q.unit==="%"?v.toFixed(1)+"%":v.toFixed(2);
+  const stars=Math.round(total/20);
+  const idx=CASES.indexOf(c), next=CASES[idx+1];
+  $("screen").innerHTML=`<div class="panel">
+    <div class="muted">${esc(c.title)} · ${M.lv.name}</div>
+    <h2 style="font-size:24px">📋 Case report: ${total}/100 <span class="stars">${"★".repeat(stars)}${"☆".repeat(5-stars)}</span></h2>
+    <table class="res"><tr><th>Component</th><th>Score</th><th>Notes</th></tr>
+     <tr><td>Antibody panel</td><td>${R.panelScore}/20</td><td>${R.missing.length?"Missing: "+R.missing.map(esc).join(", "):"All key markers included"}</td></tr>
+     <tr><td>Gating &amp; identification</td><td>${R.gateScore}/40</td><td>${R.rows.map(r=>`${esc(r.tg)}: ${r.labelled?Math.round(100*r.pur)+"% pure / "+Math.round(100*r.rec)+"% recovered":"not labelled"}`).join(" · ")}</td></tr>
+     <tr><td>Quantitative answer</td><td>${qScore}/20</td><td>You: ${isFinite(ans)?esc(ans):"–"} · True value in this sample: <b>${fmt(truth)}</b></td></tr>
+     <tr><td>Diagnosis</td><td>${dScore}/20</td><td>${pick===c.dx.a?"Correct":"Correct answer: "+esc(c.dx.opts[c.dx.a])}</td></tr>
+     <tr><td>Hints, reveals &amp; re-stains</td><td>−${M.penalty}</td><td></td></tr></table>
+    <div class="note info" style="font-size:14.5px"><b>🔎 What was going on</b><br>${esc(c.explain)}</div>
+    <div style="margin-top:10px;font-size:13px">📄 Read more: ${c.refs.map(r=>doi(r[1],r[0])).join(" · ")}</div>
+    <p style="margin-top:14px"><button class="btn" id="again">↺ Replay this case</button> <button class="btn" id="cases">Case files</button> ${next?`<button class="btn primary" id="next">Next case ▶</button>`:""}</p></div>`;
+  $("again").onclick=()=>startCase(c.id);$("cases").onclick=home;if(next)$("next").onclick=()=>startCase(next.id);
+  if(total>=80)toast("🏅 Excellent work, detective!");
+}
+
+/* =========================================================
+   INIT
+   ========================================================= */
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if(e.target===m||e.target.hasAttribute("data-close"))m.classList.remove("open")}));
+$("bHow").onclick=()=>$("mHow").classList.add("open");
+$("bCases").onclick=home;
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&draft){draft=null;setTools();drawPlot();} if(e.key==="Enter"&&draft&&draft.type==="poly")finishPoly();});
+home();
+try{if(!localStorage.getItem(SAVE_KEY+".seen")){localStorage.setItem(SAVE_KEY+".seen","1");$("mHow").classList.add("open");}}catch(e){$("mHow").classList.add("open");}
+</script>
+</body>
+</html>

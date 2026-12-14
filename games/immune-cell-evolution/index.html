@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Immune Cell Evolution</title>
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <meta name="description" content="Start as a hematopoietic stem cell and unlock immune lineages by choosing transcription factors and cytokines.">
@@ -83,7 +85,21 @@ main{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:14px;padding
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2b1f55;border:1px solid var(--accent);padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:20;max-width:90vw;text-align:center}
 footer{color:var(--muted);font-size:12px;text-align:center;padding:10px 16px 24px}
 footer a{color:#9fb6ff}
+.treeTools{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.treeTools .btn{min-width:38px}
 @media (max-width:860px){main{grid-template-columns:1fr}.hbtns{margin-left:0}}
+@media (max-width:640px){
+  main{padding:10px;gap:10px}
+  header{padding:10px 12px}
+  header h1{font-size:18px}
+  .panel{padding:12px}
+  .btn{min-height:40px}
+  .chip{padding:8px 13px;font-size:14px}
+  #treeWrap{max-height:62vh}
+  .cellIcon{width:64px;height:64px}
+  #cellCard .cellName{font-size:20px}
+  .toast{font-size:13px;padding:8px 12px}
+}
 </style>
 </head>
 <body>
@@ -129,6 +145,7 @@ footer a{color:#9fb6ff}
 
     <div class="panel">
       <h2>Hematopoietic tree: tap any unlocked cell to travel there</h2>
+      <div class="treeTools"><button class="btn" id="zOut" aria-label="Zoom out">−</button><button class="btn" id="zIn" aria-label="Zoom in">+</button><button class="btn" id="zFit">Fit</button><button class="btn" id="zMe">📍 Find me</button><span style="font-size:12px;color:var(--muted)">Drag to scroll the tree</span></div>
       <div id="treeWrap"><svg id="tree"></svg></div>
     </div>
   </section>
@@ -509,6 +526,13 @@ function renderStats(){
 }
 
 /* ============ TREE ============ */
+const TREE={z:1,w:0,h:0};
+function centerOnCurrent(smooth){
+  const wrap=document.getElementById("treeWrap"), n=document.querySelector('#tree .node[data-id="'+S.cur+'"] circle:last-of-type');
+  if(!wrap||!n)return; const cx=+n.getAttribute("cx")*TREE.z, cy=+n.getAttribute("cy")*TREE.z;
+  wrap.scrollTo({left:Math.max(0,cx-wrap.clientWidth*0.3),top:Math.max(0,cy-wrap.clientHeight/2),behavior:smooth?"smooth":"auto"});
+}
+function setZoom(z){TREE.z=Math.max(0.3,Math.min(1.6,z));renderTree();centerOnCurrent(false);}
 function renderTree(){
   const svg=$("tree"); const W=190, H=26, PADX=14, PADY=18;
   let leaf=0; const pos={};
@@ -516,7 +540,7 @@ function renderTree(){
     const ys=c.kids.map(k=>lay(k,d+1)); pos[id]={x:d,y:(ys[0]+ys[ys.length-1])/2}; return pos[id].y})("HSC",0);
   const maxD=Math.max(...Object.values(pos).map(p=>p.x));
   const w=PADX*2+maxD*W+170, h=PADY*2+(leaf-1)*H;
-  svg.setAttribute("width",w);svg.setAttribute("height",h);svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
+  TREE.w=w;TREE.h=h;svg.setAttribute("width",w*TREE.z);svg.setAttribute("height",h*TREE.z);svg.setAttribute("viewBox",`0 0 ${w} ${h}`);
   const X=id=>PADX+10+pos[id].x*W, Y=id=>PADY+pos[id].y*H;
   let s="";
   C.forEach(c=>{if(c.p){const vis=isUn(c.id);s+=`<path d="M${X(c.p)} ${Y(c.p)} C${X(c.p)+W*.5} ${Y(c.p)},${X(c.id)-W*.5} ${Y(c.id)},${X(c.id)} ${Y(c.id)}" stroke="${vis?L[c.lin]:"#2a3558"}" stroke-width="${vis?2:1.2}" fill="none" opacity="${vis?.8:.6}" ${vis?"":'stroke-dasharray="3 4"'}/>`;}});
@@ -597,7 +621,7 @@ function hint(){
 function pathStep(){ // child of current on the way to mission
   if(!S.mission)return null; let x=byId[S.mission]; while(x&&x.p!==S.cur)x=byId[x.p]; return x?x.id:null;
 }
-function renderAll(){renderCard();renderPalette();renderTree();renderStats();save();}
+function renderAll(){renderCard();renderPalette();renderTree();renderStats();save();requestAnimationFrame(()=>centerOnCurrent(true));}
 
 /* ============ EVENTS ============ */
 $("palette").addEventListener("click",e=>{
@@ -607,6 +631,14 @@ $("palette").addEventListener("click",e=>{
   renderPalette();
 });
 $("bGo").onclick=differentiate;
+$("zIn").onclick=()=>setZoom(TREE.z*1.25);
+$("zOut").onclick=()=>setZoom(TREE.z/1.25);
+$("zFit").onclick=()=>{const wrap=$("treeWrap");setZoom((wrap.clientWidth-4)/TREE.w);};
+$("zMe").onclick=()=>centerOnCurrent(true);
+(function(){const wrap=$("treeWrap");let d=null;
+  wrap.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse"||e.target.closest(".node"))return;d={x:e.clientX,y:e.clientY,l:wrap.scrollLeft,t:wrap.scrollTop};wrap.style.cursor="grabbing";});
+  window.addEventListener("pointermove",e=>{if(!d)return;wrap.scrollLeft=d.l-(e.clientX-d.x);wrap.scrollTop=d.t-(e.clientY-d.y);});
+  window.addEventListener("pointerup",()=>{d=null;wrap.style.cursor="";});})();
 $("bClear").onclick=()=>{sel.clear();renderPalette();};
 $("bHint").onclick=hint;
 $("tree").addEventListener("click",e=>{
@@ -630,6 +662,7 @@ $("bReset").onclick=()=>{if(confirm("Reset all progress?")){try{localStorage.rem
 
 /* ============ INIT ============ */
 load();
+if(window.matchMedia("(max-width:640px)").matches)TREE.z=0.8;
 if(!S.mission&&S.unlocked.length<C.length)pickMission();
 renderAll();
 let first=true;try{first=!localStorage.getItem(SAVE_KEY+"_seen");localStorage.setItem(SAVE_KEY+"_seen","1")}catch(e){}

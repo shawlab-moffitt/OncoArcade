@@ -17,6 +17,17 @@
  */
 window.ONCOARCADE_GAMES = [
   {
+    id: "flowquest",
+    title: "FlowQuest: Immune & Cancer Cell Detective",
+    emoji: "🔬",
+    tagline: "Be the flow cytometry scientist: build antibody panels, gate virtual patient samples and diagnose leukaemia, HIV, tumour immunity and CAR-T relapse.",
+    topics: ["Flow cytometry", "Immunology", "Cancer biology", "Hematopoiesis"],
+    level: "All levels",
+    minutes: 45,
+    status: "live",
+    added: "2026-12-13"
+  },
+  {
     id: "immune-cell-evolution",
     title: "Immune Cell Evolution",
     emoji: "🧬",
