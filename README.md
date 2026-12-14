@@ -2,7 +2,7 @@
 
 **Free browser games that teach cancer biology, immunology and cell biology, built from the primary literature.**
 
-▶ **Play:** `https://<your-username>.github.io/OncoArcade/`
+▶ **Play:** `https://shawlab-moffitt.github.io/OncoArcade/`
 
 | Game | Topic | Status |
 |---|---|---|
