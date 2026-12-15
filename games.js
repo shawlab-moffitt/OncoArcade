@@ -17,6 +17,17 @@
  */
 window.ONCOARCADE_GAMES = [
   {
+    id: "signal-relay",
+    title: "Signal Relay: Call in the Immune Cells",
+    emoji: "📡",
+    tagline: "Learn which cells send which cytokines, chemokines and ligands, and use them to recruit and activate immune cells in infections, allergy, lymph nodes and tumours.",
+    topics: ["Immunology", "Cytokines & chemokines", "Cancer biology"],
+    level: "All levels",
+    minutes: 30,
+    status: "live",
+    added: "2026-12-15"
+  },
+  {
     id: "flowquest",
     title: "FlowQuest: Immune & Cancer Cell Detective",
     emoji: "🔬",

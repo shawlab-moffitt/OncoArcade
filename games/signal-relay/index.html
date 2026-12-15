@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Signal Relay: Call in the Immune Cells · OncoArcade</title>
+<meta name="description" content="Learn which cells send which cytokines, chemokines and ligands, and how each signal recruits and activates immune cells.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0b1020;--panel:#131a2e;--panel2:#1a2340;--line:#2a3558;--text:#e8ecf8;--muted:#97a2c4;--accent:#f472b6;--accent2:#22d3ee;--good:#4ade80;--bad:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:#9fb6ff}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:11px 16px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#1a1230,#14213f)}
+header h1{font-size:19px;margin:0}
+header h1 span{color:var(--accent)}
+.home{color:var(--muted);text-decoration:none;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.home:hover{color:var(--text);border-color:var(--accent)}
+.stats{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.stats b{color:var(--text)}
+.tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.tab{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13.5px}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#2a0a1c;font-weight:800}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 13px;font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#2a0a1c;font-weight:800}
+.btn.small{padding:4px 10px;font-size:12.5px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+main{max-width:1280px;margin:0 auto;padding:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h2{margin:0 0 8px;font-size:18px}
+.panel h3{margin:12px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.mcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.mcard:hover{border-color:var(--accent)}
+.mcard .t{font-weight:800;font-size:15.5px}
+.mcard .tags{display:flex;flex-wrap:wrap;gap:5px;font-size:11.5px}
+.mcard .tags span{border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--muted)}
+.stars{color:var(--warn);letter-spacing:2px}
+.ws{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px}
+@media(max-width:980px){.ws{grid-template-columns:1fr}}
+.goals{display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.goal{display:flex;gap:8px;align-items:center}
+.goal i{width:18px;text-align:center;font-style:normal}
+.goal.done{color:var(--good)}
+.budget{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:6px 0}
+.budget b{color:var(--text)}
+#tissue{position:relative;width:100%;aspect-ratio:16/10;min-height:300px;border-radius:12px;overflow:hidden;
+  background:radial-gradient(ellipse at 30% 70%,#2a1830 0%,#1a1328 45%,#120e20 100%);border:1px solid var(--line);touch-action:manipulation}
+#vessel{position:absolute;left:0;right:0;top:0;height:17%;background:linear-gradient(180deg,#5b0f1e,#8b1d2c 55%,#5b0f1e);border-bottom:3px solid #b23a48}
+#vessel span{position:absolute;right:10px;top:6px;font-size:11px;color:#ffc2c9;opacity:.85;letter-spacing:.5px}
+.tlabel{position:absolute;left:10px;bottom:8px;font-size:11px;color:#bba7d6;opacity:.8}
+.cell{position:absolute;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;
+  font-weight:800;font-size:12px;border:2.5px solid;background:#0b1020cc;transition:left 1.1s ease-out,top 1.1s ease-out,box-shadow .2s,transform .2s;user-select:none;cursor:pointer;line-height:1.05;text-align:center}
+.cell small{font-size:9px;font-weight:600;opacity:.85}
+.cell.sel{box-shadow:0 0 0 4px #ffffffaa;transform:translate(-50%,-50%) scale(1.08)}
+.cell.active::after{content:"⚡";position:absolute;top:-8px;right:-6px;font-size:14px}
+.cell.mini{width:30px;height:30px;font-size:9.5px;border-width:2px;cursor:default}
+.cell.mini.active::after{font-size:10px;top:-7px;right:-5px}
+.cell.flash{animation:flash .6s}
+@keyframes flash{0%{box-shadow:0 0 0 0 #fde047}50%{box-shadow:0 0 0 10px #fde04700}100%{box-shadow:none}}
+.dot{position:absolute;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;transition:left .9s ease-in-out,top .9s ease-in-out,opacity .9s}
+.sigpanel .cellhead{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.sigs{display:flex;flex-direction:column;gap:6px}
+.sig{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px}
+.sig:hover:not(:disabled){border-color:var(--accent)}
+.sig b{display:block}
+.sig small{color:var(--muted);font-size:11.5px}
+.sig .cls{font-size:10.5px;border-radius:99px;padding:1px 7px;white-space:nowrap}
+.sig:disabled{opacity:.5;cursor:not-allowed}
+.log{max-height:230px;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.log .e{background:#0f1528;border:1px solid var(--line);border-radius:9px;padding:7px 9px}
+.log .e.good{border-color:#1f6b43}.log .e.bad{border-color:#7a2a31}.log .e.warn{border-color:#7a5a22}
+.chain{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#c7d2fe}
+.note{font-size:13px;padding:9px 11px;border-radius:9px;margin-top:10px}
+.note.good{background:#0f2a1c;border:1px solid #1f6b43}
+.note.info{background:#141d3a;border:1px solid #33447a}
+.note.bad{background:#2a1215;border:1px solid #7a2a31}
+.q{font-size:17px;font-weight:700;margin:6px 0 10px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:560px){.opts{grid-template-columns:1fr}}
+.opt{text-align:left;background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.right{border-color:var(--good);background:#0f2a1c}
+.opt.wrong{border-color:var(--bad);background:#2a1215}
+.bigsig{display:inline-flex;align-items:center;gap:10px;font-size:22px;font-weight:900;padding:10px 16px;border-radius:12px;background:#1c1430;border:1px solid #4a2f6b}
+.codex{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.cx{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px;font-size:13px}
+.cx h4{margin:0 0 4px;font-size:15px}
+.cx .row{margin-top:3px}
+.cx .row b{color:var(--muted);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+.chips span{border-radius:99px;padding:1px 8px;font-size:11.5px;border:1px solid}
+.filter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.filter input{flex:1 1 200px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.fchip{background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:12.5px}
+.fchip.on{background:var(--accent2);border-color:var(--accent2);color:#04202a;font-weight:700}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.open{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:720px;width:100%;max-height:88vh;overflow:auto;padding:18px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2a1430;border:1px solid var(--accent);padding:9px 15px;border-radius:10px;font-weight:600;display:none;z-index:30;max-width:92vw;text-align:center}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:14px}
+@media(max-width:700px){
+  main{padding:10px}
+  header{padding:9px 12px}
+  header h1{font-size:17px}
+  header h1 .sub{display:none}
+  .tabs{margin-left:0;width:100%}
+  .tab{flex:1}
+  .panel{padding:12px}
+  .btn,.tab{min-height:40px}
+  input{font-size:16px !important}
+  #tissue{aspect-ratio:auto;height:360px}
+  .cell{width:46px;height:46px;font-size:11px}
+  .cell.mini{width:26px;height:26px;font-size:8.5px}
+  .log{max-height:180px}
+  .toast{font-size:13px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a href="../../" class="home" title="Back to OncoArcade">◀ OncoArcade</a>
+  <h1>📡 Signal <span>Relay</span><span class="sub" style="color:var(--muted);font-weight:600;font-size:14px"> · Call in the immune cells</span></h1>
+  <div class="stats"><div>Missions: <b id="sM">0</b>/<b id="sMt">0</b></div><div>Score: <b id="sS">0</b></div><div>Best match streak: <b id="sStreak">0</b></div></div>
+  <div class="tabs">
+    <button class="tab" data-tab="missions">🎯 Missions</button>
+    <button class="tab" data-tab="match">🧩 Signal Match</button>
+    <button class="tab" data-tab="codex">📖 Signal Codex</button>
+    <button class="tab" data-tab="how">❔</button>
+  </div>
+</header>
+<main id="screen"></main>
+<footer>A teaching simplification: real tissues use many overlapping signals at once. Each signal links to a key paper. Part of <a href="../../">OncoArcade</a>.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ======================= CELLS ======================= */
+const C={
+ mac:{n:"Macrophage",a:"Mφ",c:"#fb923c",k:"myeloid"},
+ mono:{n:"Monocyte",a:"Mono",c:"#fdba74",k:"myeloid"},
+ neu:{n:"Neutrophil",a:"Neu",c:"#fde047",k:"myeloid"},
+ eos:{n:"Eosinophil",a:"Eos",c:"#f87171",k:"myeloid"},
+ baso:{n:"Basophil",a:"Baso",c:"#c084fc",k:"myeloid"},
+ mast:{n:"Mast cell",a:"Mast",c:"#e879f9",k:"myeloid"},
+ dc:{n:"Dendritic cell (cDC2 / moDC)",a:"DC",c:"#2dd4bf",k:"dc"},
+ cdc1:{n:"cDC1 (cross-presenting DC)",a:"cDC1",c:"#14b8a6",k:"dc"},
+ pdc:{n:"Plasmacytoid DC (pDC)",a:"pDC",c:"#5eead4",k:"dc"},
+ nk:{n:"NK cell",a:"NK",c:"#f472b6",k:"lymphoid"},
+ cd8:{n:"CD8 T cell (killer)",a:"CD8",c:"#4ade80",k:"lymphoid"},
+ th1:{n:"Th1 cell",a:"Th1",c:"#a3e635",k:"lymphoid"},
+ th2:{n:"Th2 cell",a:"Th2",c:"#bef264",k:"lymphoid"},
+ th17:{n:"Th17 cell",a:"Th17",c:"#84cc16",k:"lymphoid"},
+ tfh:{n:"T follicular helper",a:"Tfh",c:"#65a30d",k:"lymphoid"},
+ treg:{n:"Regulatory T cell",a:"Treg",c:"#94a3b8",k:"lymphoid"},
+ naiveT:{n:"Naive T cell",a:"nT",c:"#86efac",k:"lymphoid"},
+ bcell:{n:"B cell",a:"B",c:"#60a5fa",k:"lymphoid"},
+ ilc2:{n:"ILC2",a:"ILC2",c:"#a78bfa",k:"lymphoid"},
+ epi:{n:"Epithelial cell",a:"Epi",c:"#fca5a5",k:"tissue"},
+ endo:{n:"Endothelial cell",a:"Endo",c:"#fb7185",k:"tissue"},
+ fib:{n:"Fibroblast",a:"Fib",c:"#d6d3d1",k:"tissue"},
+ frc:{n:"Lymph-node stromal cell (FRC)",a:"FRC",c:"#cbd5e1",k:"tissue"},
+ fdc:{n:"Follicular dendritic cell (stromal)",a:"FDC",c:"#93c5fd",k:"tissue"},
+ tumor:{n:"Tumour cell",a:"Tum",c:"#ef4444",k:"tissue"},
+ dying:{n:"Dying tumour cell (after chemo/radiation)",a:"Dying",c:"#9f1239",k:"tissue"},
+ infected:{n:"Virus-infected cell",a:"Inf",c:"#facc15",k:"tissue"},
+};
+const STRUCTURAL=new Set(["epi","endo","fib","frc","fdc","tumor","dying","infected"]);
+
+/* ======================= SIGNALS =======================
+ from: [cell, requirement?]  requirement: "active" (cell must be activated) or a signal id it must have received (any of list)
+ act: recruit | activate | adhesion ; got: receivers remember this signal (unlocks induced signals) */
+const S=[
+ {id:"CXCL8",n:"CXCL8 (IL-8)",g:"CXCL8",cls:"Chemokine",rec:"CXCR1 / CXCR2",from:[["mac"],["epi",["IL17A","IL1B","TNF"]],["endo",["IL1B","TNF"]]],to:["neu"],act:"recruit",
+  d:"The classic neutrophil chemokine: neutrophils follow the gradient out of the blood towards the source."},
+ {id:"CXCL1_2",n:"CXCL1 / CXCL2",g:"CXCL1, CXCL2",cls:"Chemokine",rec:"CXCR2",from:[["mac"],["mast"],["epi",["IL17A","IL1B","TNF"]]],to:["neu"],act:"recruit",
+  d:"Tissue macrophages and mast cells make these first, starting the earliest wave of neutrophil recruitment."},
+ {id:"CCL2",n:"CCL2 (MCP-1)",g:"CCL2",cls:"Chemokine",rec:"CCR2",from:[["mac"],["fib"],["endo",["IL1B","TNF"]],["tumor"]],to:["mono"],act:"recruit",
+  d:"Pulls CCR2+ inflammatory monocytes out of the blood; in tumours this can build tumour-associated macrophages."},
+ {id:"CCL3_4",n:"CCL3 / CCL4 (MIP-1α/β)",g:"CCL3, CCL4",cls:"Chemokine",rec:"CCR5 / CCR1",from:[["mac"],["nk","active"],["cd8","active"]],to:["nk","mono"],act:"recruit",
+  d:"Inflammatory chemokines from activated macrophages and lymphocytes that recruit CCR5+ NK cells and monocytes."},
+ {id:"CCL5",n:"CCL5 (RANTES)",g:"CCL5",cls:"Chemokine",rec:"CCR5 / CCR1",from:[["nk","active"],["cd8","active"]],to:["cdc1","mono"],act:"recruit",
+  d:"Activated NK cells release CCL5, which (with XCL1) brings cross-presenting cDC1 into tumours."},
+ {id:"XCL1",n:"XCL1 (lymphotactin)",g:"XCL1",cls:"Chemokine",rec:"XCR1",from:[["nk","active"],["cd8","active"]],to:["cdc1"],act:"recruit",
+  d:"XCR1 is found almost only on cDC1, so XCL1 from NK cells is a precise way to summon them."},
+ {id:"CXCL9_10",n:"CXCL9 / CXCL10 / CXCL11",g:"CXCL9, CXCL10, CXCL11",cls:"Chemokine",rec:"CXCR3",from:[["cdc1"],["mac",["IFNG"]],["epi",["IFNG"]],["endo",["IFNG"]],["tumor",["IFNG"]],["infected",["IFNG"]]],to:["cd8","th1","nk"],act:"recruit",
+  d:"IFN-γ-induced chemokines that bring effector CD8, Th1 and NK cells. Their presence marks a 'hot', T-cell-inflamed tumour."},
+ {id:"CCL11",n:"CCL11 (eotaxin)",g:"CCL11",cls:"Chemokine",rec:"CCR3",from:[["epi",["IL13","IL4"]],["fib",["IL13","IL4"]]],to:["eos","baso","th2"],act:"recruit",
+  d:"Made by airway epithelium and fibroblasts after IL-13/IL-4; recruits CCR3+ eosinophils, basophils and Th2 cells."},
+ {id:"CCL17_22",n:"CCL17 / CCL22",g:"CCL17, CCL22",cls:"Chemokine",rec:"CCR4",from:[["dc",["TSLP"]],["mac"],["tumor"]],to:["th2","treg"],act:"recruit",
+  d:"CCR4 ligands that recruit Th2 cells and regulatory T cells. In tumours, Treg recruitment suppresses the attack."},
+ {id:"CCL20",n:"CCL20 (MIP-3α)",g:"CCL20",cls:"Chemokine",rec:"CCR6",from:[["epi",["IL17A","IL1B","TNF"]]],to:["th17","dc","bcell"],act:"recruit",
+  d:"Inflamed epithelium recruits CCR6+ Th17 cells and immature DCs, amplifying IL-17 responses."},
+ {id:"CCL19_21",n:"CCL19 / CCL21",g:"CCL19, CCL21",cls:"Chemokine",rec:"CCR7",from:[["frc"],["dc","active"]],to:["naiveT","dc"],act:"recruit",
+  d:"Lymph-node stroma uses CCR7 ligands to bring naive T cells and mature DCs together in the T-cell zone."},
+ {id:"CXCL13",n:"CXCL13 (BLC)",g:"CXCL13",cls:"Chemokine",rec:"CXCR5",from:[["fdc"],["tfh","active"]],to:["bcell","tfh"],act:"recruit",
+  d:"Organises B-cell follicles: CXCR5+ B cells and Tfh cells follow CXCL13 into the follicle."},
+ {id:"CX3CL1",n:"CX3CL1 (fractalkine)",g:"CX3CL1",cls:"Chemokine",rec:"CX3CR1",from:[["endo",["IL1B","TNF","IFNG"]]],to:["mono","nk","cd8"],act:"recruit",
+  d:"A membrane-anchored chemokine on inflamed endothelium that captures CX3CR1+ monocytes, NK and effector CD8 cells."},
+ {id:"IL12",n:"IL-12",g:"IL12A, IL12B",cls:"Cytokine",rec:"IL-12Rβ1 / β2",from:[["cdc1"],["dc"],["mac"]],to:["nk","th1","cd8"],act:"activate",
+  d:"The bridge from innate sensing to type-1 immunity: switches NK, Th1 and CD8 cells on to make IFN-γ and kill."},
+ {id:"IFNG",n:"IFN-γ",g:"IFNG",cls:"Interferon",rec:"IFNGR1 / IFNGR2",from:[["nk","active"],["th1","active"],["cd8","active"]],to:["mac","dc","cdc1","epi","endo","tumor","infected"],act:"activate",
+  d:"Activates macrophages and raises MHC on tissue and tumour cells. Its receivers start making CXCL9/10."},
+ {id:"IFNA",n:"IFN-α/β (type I IFN)",g:"IFNA1–21, IFNB1",cls:"Interferon",rec:"IFNAR1 / IFNAR2",from:[["pdc"],["infected"],["dying"]],to:["nk","cdc1","dc"],act:"activate",
+  d:"Virus- or DNA-sensing (STING) alarm. Activates NK cells and lets cDC1 cross-prime CD8 T cells."},
+ {id:"IL2",n:"IL-2",g:"IL2",cls:"Cytokine",rec:"IL-2Rα/β/γc (CD25/CD122/CD132)",from:[["th1","active"],["naiveT","active"],["tfh","active"]],to:["cd8","nk","treg"],act:"activate",
+  d:"T-cell growth factor: expands activated CD8 and NK cells, but also sustains Tregs through their high-affinity CD25."},
+ {id:"IL15",n:"IL-15",g:"IL15",cls:"Cytokine",rec:"IL-15Rα (trans) + IL-2Rβ/γc",from:[["cdc1"],["dc"],["mac"],["epi"]],to:["nk","cd8"],act:"activate",
+  d:"Presented in trans by myeloid and stromal cells; keeps NK and memory CD8 T cells alive and armed, without boosting Tregs."},
+ {id:"IL4",n:"IL-4",g:"IL4",cls:"Cytokine",rec:"IL-4Rα / γc",from:[["th2","active"],["baso"],["tfh","active"]],to:["bcell","mac","th2"],act:"activate",
+  d:"The signature type-2 cytokine: drives IgE class switching in B cells and 'alternatively activated' macrophages."},
+ {id:"IL5",n:"IL-5",g:"IL5",cls:"Cytokine",rec:"IL-5Rα / βc",from:[["ilc2","active"],["th2","active"]],to:["eos"],act:"activate",
+  d:"Eosinophil growth, activation and survival factor, and the target of anti-IL-5 asthma drugs."},
+ {id:"IL13",n:"IL-13",g:"IL13",cls:"Cytokine",rec:"IL-4Rα / IL-13Rα1",from:[["ilc2","active"],["th2","active"]],to:["epi","fib","mac"],act:"activate",
+  d:"Acts on epithelium and fibroblasts (mucus, eotaxin production): the tissue arm of type-2 inflammation."},
+ {id:"IL33",n:"IL-33",g:"IL33",cls:"Alarmin",rec:"ST2 (IL1RL1)",from:[["epi"],["endo"]],to:["ilc2","mast","th2"],act:"activate",
+  d:"Released from damaged epithelium as an alarm; powerfully activates ILC2s and mast cells."},
+ {id:"TSLP",n:"TSLP",g:"TSLP",cls:"Alarmin",rec:"TSLPR / IL-7Rα",from:[["epi"]],to:["dc","ilc2","mast"],act:"activate",
+  d:"Epithelial alarmin that conditions DCs to prime Th2 cells (DCs then make CCL17/22) and activates ILC2s."},
+ {id:"IL25",n:"IL-25 (IL-17E)",g:"IL25",cls:"Alarmin",rec:"IL-17RA / IL-17RB",from:[["epi"]],to:["ilc2","th2"],act:"activate",
+  d:"From tuft and epithelial cells; another trigger of ILC2s and type-2 immunity."},
+ {id:"IL23",n:"IL-23",g:"IL23A, IL12B",cls:"Cytokine",rec:"IL-23R / IL-12Rβ1",from:[["dc"],["mac"]],to:["th17"],act:"activate",
+  d:"Stabilises and activates Th17 cells so they release IL-17."},
+ {id:"IL17A",n:"IL-17A",g:"IL17A",cls:"Cytokine",rec:"IL-17RA / IL-17RC",from:[["th17","active"]],to:["epi","fib","endo"],act:"activate",
+  d:"Acts on tissue cells, not leukocytes: epithelium and fibroblasts respond with CXCL1/CXCL8 and CCL20. This is indirect neutrophil recruitment."},
+ {id:"IL1B",n:"IL-1β",g:"IL1B",cls:"Cytokine",rec:"IL-1R1",from:[["mac"],["dc"],["mono"]],to:["endo","epi","th17"],act:"activate",
+  d:"Inflammasome cytokine: activates endothelium (adhesion molecules) and epithelium and supports Th17 cells."},
+ {id:"TNF",n:"TNF",g:"TNF",cls:"Cytokine",rec:"TNFR1 / TNFR2",from:[["mac"],["th1","active"],["mast"]],to:["endo","dc","epi"],act:"activate",
+  d:"Turns on endothelium (ICAM-1, VCAM-1, chemokines) and matures dendritic cells."},
+ {id:"IL6",n:"IL-6",g:"IL6",cls:"Cytokine",rec:"IL-6R / gp130",from:[["mac"],["fib"],["endo",["IL1B","TNF"]]],to:["bcell","th17","tfh"],act:"activate",
+  d:"Supports plasma-cell, Tfh and Th17 differentiation, and drives the acute-phase response."},
+ {id:"IL21",n:"IL-21",g:"IL21",cls:"Cytokine",rec:"IL-21R / γc",from:[["tfh","active"]],to:["bcell","cd8","nk"],act:"activate",
+  d:"Tfh help for B cells (germinal centres, plasma cells), which also boosts CD8 and NK cytotoxicity."},
+ {id:"GMCSF",n:"GM-CSF",g:"CSF2",cls:"Growth factor",rec:"CSF2Rα / βc",from:[["th17","active"],["epi"],["nk","active"]],to:["mono","neu","dc"],act:"activate",
+  d:"Drives monocytes towards inflammatory DCs/macrophages and primes neutrophils."},
+ {id:"MCSF",n:"M-CSF (CSF-1)",g:"CSF1",cls:"Growth factor",rec:"CSF1R",from:[["fib"],["tumor"]],to:["mono","mac"],act:"activate",
+  d:"Macrophage survival factor. Tumours use it to build tumour-promoting macrophages (CSF1R inhibitors target this)."},
+ {id:"GCSF",n:"G-CSF (CSF-3)",g:"CSF3",cls:"Growth factor",rec:"CSF3R",from:[["endo",["IL1B","TNF","IL17A"]],["mac"],["fib",["IL17A"]]],to:["neu"],act:"recruit",
+  d:"Mobilises neutrophils from the bone marrow into the blood, raising neutrophil supply."},
+ {id:"FLT3L",n:"Flt3 ligand",g:"FLT3LG",cls:"Growth factor",rec:"FLT3 (CD135)",from:[["nk","active"]],to:["cdc1"],act:"activate",
+  d:"Intratumoral NK cells make Flt3L, which expands and sustains cDC1."},
+ {id:"BAFF",n:"BAFF",g:"TNFSF13B",cls:"TNF superfamily",rec:"BAFF-R / TACI / BCMA",from:[["fdc"],["mac"]],to:["bcell"],act:"activate",
+  d:"B-cell survival factor; too much BAFF promotes autoimmunity (target of belimumab)."},
+ {id:"CD40L",n:"CD40L (CD154)",g:"CD40LG",cls:"TNF superfamily · contact",rec:"CD40",from:[["th1","active"],["tfh","active"]],to:["cdc1","dc","bcell","mac"],act:"activate",
+  d:"Contact-dependent T-cell help: 'licenses' DCs to prime CD8 killers and drives B-cell activation."},
+ {id:"B7",n:"CD80 / CD86 (B7)",g:"CD80, CD86",cls:"Co-stimulatory · contact",rec:"CD28",from:[["cdc1"],["dc","active"]],to:["naiveT"],act:"activate",
+  d:"Signal 2: together with antigen-MHC (signal 1), B7–CD28 co-stimulation starts naive T-cell activation and IL-2 production."},
+ {id:"41BBL",n:"4-1BBL (CD137L)",g:"TNFSF9",cls:"Co-stimulatory · contact",rec:"4-1BB (CD137)",from:[["cdc1"],["dc"]],to:["cd8","nk"],act:"activate",
+  d:"Co-stimulation that boosts CD8 T-cell survival and killing. Its signalling domain is built into many CAR-T cells."},
+ {id:"NKG2DL",n:"MICA/MICB & ULBPs",g:"MICA, MICB, ULBP1–3, RAET1E/G/L",cls:"Stress ligand · contact",rec:"NKG2D",from:[["tumor"],["infected"],["dying"]],to:["nk","cd8"],act:"activate",
+  d:"'Induced-self' stress ligands on transformed or infected cells that trigger NK (and CD8) killing."},
+ {id:"ICAM1",n:"ICAM-1",g:"ICAM1",cls:"Adhesion · contact",rec:"LFA-1 (αLβ2)",from:[["endo",["TNF","IL1B","IFNG"]]],to:["neu","mono","nk","cd8","th1"],act:"adhesion",
+  d:"Leukocytes rolling along the vessel stick firmly to ICAM-1 and crawl out. Without adhesion, chemokines recruit poorly."},
+ {id:"VCAM1",n:"VCAM-1",g:"VCAM1",cls:"Adhesion · contact",rec:"VLA-4 (α4β1)",from:[["endo",["TNF","IL1B","IL4","IL13"]]],to:["mono","eos","cd8"],act:"adhesion",
+  d:"Captures VLA-4+ monocytes, eosinophils and lymphocytes on inflamed endothelium."},
+ {id:"CALR",n:"Calreticulin (surface)",g:"CALR",cls:"Danger signal",rec:"LRP1 (CD91)",from:[["dying"]],to:["cdc1","dc","mac"],act:"activate",
+  d:"'Eat-me' signal on immunogenically dying tumour cells, so DCs engulf them and pick up tumour antigens."},
+ {id:"HMGB1",n:"HMGB1",g:"HMGB1",cls:"Danger signal",rec:"TLR4 / RAGE",from:[["dying"],["infected"]],to:["dc","cdc1","mac"],act:"activate",
+  d:"Nuclear protein leaking from dying cells that activates DCs to process and present antigen."},
+ {id:"ATP",n:"Extracellular ATP",g:"(released via PANX1)",cls:"Danger signal",rec:"P2Y2 (find-me) / P2X7",from:[["dying"]],to:["mono","dc"],act:"recruit",
+  d:"A 'find-me' signal: ATP leaking from dying cells attracts monocytes and DCs and triggers IL-1β via NLRP3."},
+];
+const REFS={"CXCL8": ["Baggiolini 1989", "10.1172/jci114265", 1481], "CXCL1_2": ["De Filippo 2013", "10.1182/blood-2013-02-486217", 831], "CCL2": ["Deshmane 2009", "10.1089/jir.2008.0027", 3518], "CCL3_4": ["Cocchi 1995", "10.1126/science.270.5243.1811", 2349], "CCL5": ["Böttcher 2018", "10.1016/j.cell.2018.01.004", 1847], "XCL1": ["Böttcher 2018", "10.1016/j.cell.2018.01.004", 1847], "CXCL9_10": ["Tokunaga 2018", "10.1016/j.ctrv.2017.11.007", 1549], "CCL11": ["Zhu 1999", "10.1172/jci5909", 1375], "CCL17_22": ["Gobert 2009", "10.1158/0008-5472.can-08-2360", 706], "CCL20": ["Hirota 2007", "10.1084/jem.20071397", 835], "CCL19_21": ["Luther 2002", "10.4049/jimmunol.169.1.424", 496], "CXCL13": ["Krumbholz 2005", "10.1093/brain/awh680", 492], "CX3CL1": ["Imai 1997", "10.1016/s0092-8674(00)80438-9", 1223], "IL12": ["Trinchieri 2003", "10.1038/nri1001", 3163], "IFNG": ["Shankaran 2001", "10.1038/35074122", 2539], "IFNA": ["Fuertes 2011", "10.1084/jem.20101159", 1175], "IL2": ["Morgan 1976", "10.1126/science.181845", 1929], "IL15": ["Kennedy 2000", "10.1084/jem.191.5.771", 1375], "IL4": ["Sallusto 1994", "10.1084/jem.179.4.1109", 3969], "IL5": ["Leckie 2000", "10.1016/s0140-6736(00)03496-6", 1442], "IL13": ["Junttila 2018", "10.3389/fimmu.2018.00888", 675], "IL33": ["Hayakawa 2007", "10.1074/jbc.m704916200", 490], "TSLP": ["Soumelis 2002", "10.1038/ni805", 1769], "IL25": ["Lee 2001", "10.1074/jbc.m008289200", 318], "IL23": ["Aggarwal 2003", "10.1074/jbc.m207577200", 1488], "IL17A": ["Ivanov 2006", "10.1016/j.cell.2006.07.035", 4731], "IL1B": ["Dinarello 2009", "10.1146/annurev.immunol.021908.132612", 3095], "TNF": ["Carswell 1975", "10.1073/pnas.72.9.3666", 3089], "IL6": ["Tanaka 2014", "10.1101/cshperspect.a016295", 4658], "IL21": ["Parrish-Novak 2000", "10.1038/35040504", 1037], "GMCSF": ["Dranoff 1993", "10.1073/pnas.90.8.3539", 2159], "MCSF": ["Pyonteck 2013", "10.1038/nm.3337", 2330], "GCSF": ["Wood 1992", "10.1056/nejm199207023270106", 483], "FLT3L": ["Salmon 2016", "10.1016/j.immuni.2016.03.012", 1232], "BAFF": ["Schneider 1999", "10.1084/jem.189.11.1747", 1119], "CD40L": ["Schoenberger 1998", "10.1038/31002", 1935], "B7": ["Linsley 1991", "10.1084/jem.173.3.721", 833], "41BBL": ["Melero 1997", "10.1038/nm0697-682", 741], "NKG2DL": ["Bauer 1999", "10.1126/science.285.5428.727", 2487], "ICAM1": ["Marlin 1987", "10.1016/0092-8674(87)90104-8", 1266], "VCAM1": ["Elices 1990", "10.1016/0092-8674(90)90661-w", 1336], "CALR": ["Obeid 2007", "10.1038/nm1523", 3049], "HMGB1": ["Scaffidi 2002", "10.1038/nature00858", 3620], "ATP": ["Ghiringhelli 2009", "10.1038/nm.2028", 1842]};
+const byS=Object.fromEntries(S.map(s=>[s.id,s]));
+const CLSCOL={"Chemokine":"#22d3ee","Cytokine":"#f472b6","Interferon":"#a78bfa","Alarmin":"#fbbf24","Growth factor":"#fb923c","TNF superfamily":"#60a5fa","Danger signal":"#f87171"};
+const clsColor=c=>CLSCOL[Object.keys(CLSCOL).find(k=>c.startsWith(k))]||"#94a3b8";
+
+/* ======================= MISSIONS ======================= */
+const MISSIONS=[
+ {id:"splinter",t:"1 · The Splinter",e:"🪵",lvl:"Starter",place:"Skin",
+  story:"A dirty splinter has pushed bacteria into the skin. The resident macrophages and mast cells notice first. Call in the first responders!",
+  start:["epi","mac","mast","endo"],goals:[["present","neu","Neutrophils arrive"],["present","mono","Monocytes arrive to clean up"]],opt:2,
+  hint:["Tap the macrophage and send CXCL8 or CXCL1/CXCL2 for neutrophils.","The macrophage's CCL2 recruits CCR2+ monocytes."]},
+ {id:"virus",t:"2 · Viral Alarm",e:"🦠",lvl:"Starter",place:"Lung",
+  story:"A respiratory virus is infecting airway cells. Sound the interferon alarm, bring in NK cells and switch them on, then recruit killer T cells.",
+  start:["infected","pdc","mac","endo"],goals:[["present","nk","NK cells arrive"],["active","nk","NK cells are activated"],["present","cd8","CD8 T cells arrive"]],opt:4,
+  hint:["Macrophage → CCL3/CCL4 recruits NK cells.","pDC → IFN-α/β activates NK cells.","Activated NK → IFN-γ makes endothelium and infected cells produce CXCL9/10.","Any IFN-γ-primed cell → CXCL9/10 recruits CXCR3+ CD8 T cells."]},
+ {id:"pollen",t:"3 · Pollen Storm",e:"🌼",lvl:"Explorer",place:"Airway",
+  story:"An allergic patient inhales pollen. The airway epithelium raises the alarm, and type-2 immunity floods the airway with eosinophils.",
+  start:["epi","ilc2","mast","endo"],goals:[["active","ilc2","ILC2s activated"],["present","eos","Eosinophils recruited"],["active","eos","Eosinophils activated"]],opt:4,
+  hint:["Epithelium → IL-33 (or TSLP / IL-25) activates ILC2s.","Activated ILC2 → IL-13 makes the epithelium produce eotaxin.","Epithelium → CCL11 (eotaxin) recruits CCR3+ eosinophils.","Activated ILC2 → IL-5 activates eosinophils."]},
+ {id:"gut",t:"4 · Gut Breach",e:"🍄",lvl:"Explorer",place:"Intestine",
+  story:"A fungal infection breaks through the gut lining. Use the IL-23 → IL-17 axis: Th17 cells can't call neutrophils themselves, so they make the epithelium do it.",
+  start:["epi","dc","th17","endo"],goals:[["active","th17","Th17 cells activated"],["got","epi:IL17A","Epithelium hears IL-17A"],["present","neu","Neutrophils recruited"]],opt:4,
+  hint:["DC → IL-23 activates Th17 cells.","Activated Th17 → IL-17A acts on epithelial cells.","IL-17-stimulated epithelium → CXCL1/CXCL2 or CXCL8 recruits neutrophils."]},
+ {id:"lymph",t:"5 · Lymph Node Rendezvous",e:"🫘",lvl:"Analyst",place:"Lymph node",
+  story:"A dendritic cell has carried antigen to the lymph node. Bring naive T cells and B cells to the right zones and give them the signals they need to activate.",
+  start:["frc","fdc","cdc1","tfh"],preactive:["tfh"],goals:[["present","naiveT","Naive T cells home in"],["active","naiveT","Naive T cells co-stimulated"],["present","bcell","B cells enter the follicle"],["active","bcell","B cells get T-cell help"]],opt:4,
+  hint:["FRC → CCL19/CCL21 recruits CCR7+ naive T cells.","cDC1 → CD80/CD86 co-stimulates naive T cells (signal 2).","FDC → CXCL13 recruits CXCR5+ B cells.","Tfh → CD40L (or IL-21) activates B cells."]},
+ {id:"cold",t:"6 · Heat Up a Cold Tumour",e:"🔥",lvl:"Scientist",place:"Tumour",
+  story:"Chemotherapy has killed some tumour cells, but this tumour has no T cells: it's 'cold'. Use the NK → cDC1 → CD8 relay to make it hot. Beware: some signals recruit Tregs, which shut the attack down (−20).",
+  start:["tumor","dying","mac","endo"],goals:[["present","nk","NK cells arrive"],["present","cdc1","cDC1 recruited"],["present","cd8","CD8 T cells infiltrate"],["active","cd8","CD8 T cells activated"]],opt:6,trap:["treg"],
+  hint:["Macrophage → CCL3/CCL4 recruits NK cells.","Tumour cell → MICA/ULBP (NKG2D ligands) activates NK cells.","Activated NK → XCL1 or CCL5 recruits cDC1.","cDC1 → CXCL9/10 recruits CD8 T cells.","cDC1 → IL-12 or 4-1BBL activates the CD8 T cells.","Avoid CCL17/CCL22: it recruits Tregs."]},
+ {id:"hot",t:"7 · The Full Cancer-Immunity Cycle",e:"🎯",lvl:"PI",place:"Tumour",
+  story:"Boss level. Dying tumour cells must become an immune attack: recruit and activate DCs, get NK cells working, bring in cDC1, then get IFN-γ flowing so the whole tumour calls in killer T cells.",
+  start:["tumor","dying","endo","fib"],goals:[["active","dc","DCs activated by danger signals"],["active","nk","NK cells activated"],["present","cdc1","cDC1 recruited"],["got","tumor:IFNG","Tumour cells hit by IFN-γ (MHC up)"],["present","cd8","CD8 T cells infiltrate"]],opt:8,trap:["treg"],
+  hint:["Dying cell → ATP recruits monocytes and DCs.","Dying cell → calreticulin or HMGB1 activates DCs.","Activated DCs can't call NK directly: use dying-cell IFN-α/β… but NK must be present first. Try fibroblast → CCL2? No: think of who makes CCL3/4.","Activated DC → IL-12 can activate NK once they're here; dying cell → IFN-α activates them too.","NK → XCL1/CCL5 brings cDC1; NK → IFN-γ hits tumour cells; any IFN-γ-primed cell → CXCL9/10 brings CD8."]},
+];
+// mission 7 needs a source of NK recruitment: monocytes recruited by ATP become CCL3/4 sources (they differentiate). Give monocytes CCL3/4.
+byS["CCL3_4"].from.push(["mono"]);
+MISSIONS[6].hint=["Dying cell → ATP recruits monocytes and DCs (find-me signal).","Dying cell → calreticulin or HMGB1 activates the DCs (eat-me / danger).","Monocyte → CCL3/CCL4 recruits NK cells.","Dying cell → IFN-α/β (STING) or DC → IL-12 activates NK cells.","Activated NK → XCL1/CCL5 recruits cDC1.","Activated NK → IFN-γ hits tumour cells; then tumour → CXCL9/10 recruits CD8 T cells."];
+
+/* ======================= STATE ======================= */
+const GAME_ID="signal-relay";
+const SAVE_KEY="oncoarcade."+GAME_ID+".save";
+let P={best:{},score:0,streak:0};
+try{P=Object.assign(P,JSON.parse(localStorage.getItem(SAVE_KEY))||{});}catch(e){}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(P));
+  localStorage.setItem("oncoarcade.progress."+GAME_ID,JSON.stringify({pct:Math.round(100*Object.keys(P.best).length/MISSIONS.length),score:P.score,updated:Date.now()}));}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const doi=(d,l)=>`<a href="https://doi.org/${d.replace(/\(/g,"%28").replace(/\)/g,"%29")}" target="_blank" rel="noopener">${esc(l)}</a>`;
+const refLink=id=>REFS[id]?`📄 ${doi(REFS[id][1],REFS[id][0])} <span class="muted">(${Number(REFS[id][2]).toLocaleString()} citations)</span>`:"";
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display="none",2600);}
+function stats(){$("sM").textContent=Object.keys(P.best).length;$("sMt").textContent=MISSIONS.length;$("sS").textContent=P.score;$("sStreak").textContent=P.streak;}
+const PHONE=()=>window.matchMedia("(max-width:700px)").matches;
+function setTab(t){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>({missions:missionList,match:matchStart,codex:codex,how:how})[b.dataset.tab]());
+const cellBadge=(id,mini)=>`<span class="cell ${mini?"mini":""}" style="position:static;transform:none;display:inline-flex;border-color:${C[id].c};color:${C[id].c};width:${mini?30:40}px;height:${mini?30:40}px;font-size:${mini?9.5:11}px;cursor:default">${C[id].a}</span>`;
+
+/* ======================= MISSION LIST ======================= */
+function missionList(){
+  setTab("missions"); stats();
+  $("screen").innerHTML=`<div class="panel"><h2>🎯 Missions</h2>
+   <p class="muted" style="margin-top:0">Each tissue holds a few resident cells. Tap a cell to see the signals <b>that cell type</b> can send. Send them to recruit immune cells out of the blood vessel and activate them. Some signals only unlock after a cell is activated (⚡) or has received another signal.</p>
+   <div class="grid">${MISSIONS.map(m=>{const b=P.best[m.id];const st=b!=null?Math.round(b/20):0;
+     return `<button class="mcard" data-m="${m.id}"><div style="font-size:30px">${m.e}</div><div class="t">${esc(m.t)}</div><div class="muted" style="font-size:13px">${esc(m.story.slice(0,110))}…</div>
+     <div class="tags"><span>${m.place}</span><span>${m.lvl}</span><span>Par: ${m.opt} signals</span>${b!=null?`<span style="color:var(--good)">Best ${b}/100</span>`:""}</div>${b!=null?`<div class="stars">${"★".repeat(st)}${"☆".repeat(5-st)}</div>`:""}</button>`;}).join("")}</div></div>`;
+  document.querySelectorAll(".mcard").forEach(b=>b.onclick=()=>play(b.dataset.m));
+}
+
+/* ======================= MISSION PLAY ======================= */
+let G=null;
+function play(id){
+  const m=MISSIONS.find(x=>x.id===id); setTab("missions");
+  G={m,cells:[],sel:null,sent:0,wasted:0,traps:0,hints:0,log:[],done:false,uid:0};
+  const pos=[[18,45],[45,58],[72,45],[30,82],[60,85],[85,78]];
+  m.start.forEach((t,i)=>G.cells.push({uid:++G.uid,t,x:pos[i][0],y:pos[i][1],active:(m.preactive||[]).includes(t),got:new Set(),res:true}));
+  $("screen").innerHTML=`<div class="ws">
+   <div class="panel">
+     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+       <div><div class="muted" style="font-size:12.5px">${esc(m.place)} · ${esc(m.lvl)}</div><h2 style="margin:2px 0">${m.e} ${esc(m.t)}</h2></div>
+       <div style="display:flex;gap:6px"><button class="btn small" id="hint">💡 Hint (−10)</button><button class="btn small" id="restart">↺ Restart</button><button class="btn small" id="back">◀ Missions</button></div>
+     </div>
+     <p style="margin:6px 0 10px;font-size:14px">${esc(m.story)}</p>
+     <div id="tissue"><div id="vessel"><span>BLOOD VESSEL</span></div><div class="tlabel">${esc(m.place)} tissue</div></div>
+     <div class="budget"><span>Signals sent: <b id="bSent">0</b> (par ${m.opt})</span><span>Tap a cell, then a signal</span></div>
+   </div>
+   <div style="display:flex;flex-direction:column;gap:14px">
+     <div class="panel"><h3 style="margin-top:0">Goals</h3><div class="goals" id="goals"></div></div>
+     <div class="panel sigpanel" id="sigpanel"></div>
+     <div class="panel"><h3 style="margin-top:0">Signal log</h3><div class="log" id="log"><div class="muted" style="font-size:13px">Nothing sent yet.</div></div></div>
+   </div></div>`;
+  $("back").onclick=missionList; $("restart").onclick=()=>play(id); $("hint").onclick=hint;
+  drawCells(); renderGoals(); renderSig();
+}
+function drawCells(){
+  const T=$("tissue"); T.querySelectorAll(".cell").forEach(e=>{if(!G.cells.find(c=>"c"+c.uid===e.id))e.remove();});
+  for(const c of G.cells){
+    let el=$("c"+c.uid);
+    if(!el){el=document.createElement("div");el.id="c"+c.uid;el.className="cell"+(c.res?"":" mini");el.style.left=(c.sx??c.x)+"%";el.style.top=(c.sy??c.y)+"%";
+      el.style.borderColor=C[c.t].c;el.style.color=C[c.t].c;el.innerHTML=c.res?`${C[c.t].a}<small>${C[c.t].k==="tissue"?"":""}</small>`:C[c.t].a;
+      el.title=C[c.t].n; T.appendChild(el);
+      el.onclick=()=>{const rep=G.cells.find(x=>x.t===c.t&&x.res)||c;G.sel=rep.uid;drawCells();renderSig();if(PHONE())$("sigpanel").scrollIntoView({behavior:"smooth",block:"start"});};
+      if(c.sx!=null)requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.left=c.x+"%";el.style.top=c.y+"%";}));
+    }
+    el.classList.toggle("active",c.active); el.classList.toggle("sel",G.sel===c.uid);
+  }
+}
+function typePresent(t){return G.cells.some(c=>c.t===t);}
+function typeActive(t){return G.cells.some(c=>c.t===t&&c.active);}
+function typeGot(t,s){return G.cells.some(c=>c.t===t&&c.got.has(s));}
+function canSend(sig,cellType){ // returns [ok, reason]
+  const f=sig.from.filter(x=>x[0]===cellType);
+  if(!f.length)return null;
+  for(const [t,req] of f){
+    if(!req)return [true,""];
+    if(req==="active"){if(typeActive(t))return [true,""];}
+    else if(req.some(r=>typeGot(t,r)))return [true,""];
+  }
+  const req=f[0][1];
+  return [false, req==="active"?`needs ${C[cellType].n} activated ⚡`:`needs ${C[cellType].n} to receive ${req.map(r=>byS[r].n.split(" (")[0]).join(" or ")}`];
+}
+function renderSig(){
+  const p=$("sigpanel"); const c=G.cells.find(x=>x.uid===G.sel);
+  if(!c){p.innerHTML=`<h3 style="margin-top:0">Signals</h3><div class="muted" style="font-size:13.5px">Tap a cell in the tissue to see which signals it can send.</div>`;return;}
+  const list=S.map(s=>({s,r:canSend(s,c.t)})).filter(x=>x.r).sort((a,b)=>(b.r[0]-a.r[0])||a.s.cls.localeCompare(b.s.cls));
+  const got=[...new Set(G.cells.filter(x=>x.t===c.t).flatMap(x=>[...x.got]))];
+  p.innerHTML=`<div class="cellhead">${cellBadge(c.t)}<div><b>${esc(C[c.t].n)}</b>${typeActive(c.t)?' <span style="color:var(--warn)">⚡ activated</span>':""}<div class="muted" style="font-size:12px">${got.length?"Has received: "+got.map(g=>byS[g].n.split(" (")[0]).join(", "):"Has not received any signal yet"}</div></div></div>
+   <div class="sigs">${list.map(({s,r})=>`<button class="sig" data-s="${s.id}" ${r[0]&&!G.done?"":"disabled"}><span><b>${esc(s.n)}</b><small>${r[0]?`→ ${esc(s.rec)} on ${s.to.map(t=>C[t].a).join(", ")}`:"🔒 "+esc(r[1])}</small></span><span class="cls" style="border:1px solid ${clsColor(s.cls)};color:${clsColor(s.cls)}">${esc(s.cls.split(" ·")[0])}</span></button>`).join("")||'<div class="muted">This cell type sends none of the signals in this game.</div>'}</div>`;
+  p.querySelectorAll(".sig").forEach(b=>b.onclick=()=>send(byS[b.dataset.s],c));
+}
+function center(c){return [c.x,c.y];}
+function particles(src,dests,col){
+  const T=$("tissue");
+  dests.forEach(([x,y],k)=>{for(let i=0;i<4;i++){const d=document.createElement("div");d.className="dot";d.style.background=col;
+    d.style.left=src[0]+"%";d.style.top=src[1]+"%";T.appendChild(d);
+    setTimeout(()=>{d.style.left=(x+(Math.random()-.5)*6)+"%";d.style.top=(y+(Math.random()-.5)*6)+"%";d.style.opacity=".2";},30+i*90+k*40);
+    setTimeout(()=>d.remove(),1200+i*90);}});
+}
+function send(sig,src){
+  if(G.done)return;
+  G.sent++; $("bSent").textContent=G.sent;
+  const col=clsColor(sig.cls); const srcPos=center(src);
+  const before=goalState().filter(Boolean).length;
+  let msgs=[],good=false,bad=false;
+  const sticky=G.cells.some(c=>c.t==="endo"&&c.sticky);
+  if(sig.act==="recruit"){
+    const dests=[];
+    for(const t of sig.to){
+      const n=(sticky?5:3)+Math.floor(Math.random()*2);
+      const fresh=!typePresent(t);
+      for(let i=0;i<n;i++){const x=10+Math.random()*80,y=26+Math.random()*68;
+        G.cells.push({uid:++G.uid,t,x,y,sx:5+Math.random()*90,sy:6,active:false,got:new Set(),res:false});}
+      dests.push([50,8]);
+      if(fresh){msgs.push(`<b>${n} ${C[t].n}s</b> roll along the vessel, stick and migrate in`);good=true;}
+      else msgs.push(`more ${C[t].n}s arrive`);
+      if((G.m.trap||[]).includes(t)){bad=true;G.traps++;msgs.push(`⚠️ <b>${C[t].n}s suppress the anti-tumour attack</b> (−20)`);}
+    }
+    particles(srcPos,[[50,10]],col);
+  } else if(sig.act==="adhesion"){
+    G.cells.filter(c=>c.t==="endo").forEach(c=>c.sticky=true);
+    msgs.push(`Endothelium displays ${sig.n}: rolling ${sig.to.map(t=>C[t].a).join("/")} cells can now stick firmly. Later recruitment brings more cells`);
+    particles(srcPos,[[50,12]],col);
+  } else {
+    const hit=G.cells.filter(c=>sig.to.includes(c.t)&&c.res!==undefined);
+    const types=[...new Set(hit.map(c=>c.t))];
+    if(!types.length){msgs.push(`no ${sig.to.map(t=>C[t].n).join(" / ")} here to receive it. Recruit them first`);}
+    types.forEach(t=>{
+      const cs=G.cells.filter(c=>c.t===t);
+      const wasActive=cs.some(c=>c.active), had=cs.some(c=>c.got.has(sig.id));
+      cs.forEach(c=>{c.got.add(sig.id); if(!STRUCTURAL.has(t))c.active=true;});
+      if(STRUCTURAL.has(t)) {msgs.push(`${C[t].n}s respond${had?" again":""}`); if(!had)good=true;}
+      else {msgs.push(wasActive?`${C[t].n}s further stimulated`:`<b>${C[t].n}s activated ⚡</b>`); if(!wasActive)good=true;}
+      if(sig.id==="MCSF"&&(G.m.trap||[]).length)msgs.push("(M-CSF builds tumour-promoting macrophages: not helpful here)");
+    });
+    particles(srcPos,hit.map(c=>center(c)),col);
+    setTimeout(()=>hit.forEach(c=>{const e=$("c"+c.uid);if(e){e.classList.remove("flash");void e.offsetWidth;e.classList.add("flash");}}),850);
+  }
+  const after=goalState().filter(Boolean).length;
+  if(after===before&&!bad)G.wasted++;
+  G.log.unshift({cls:bad?"bad":after>before?"good":good?"":"warn",html:`<div class="chain">${C[src.t].a} → ${esc(sig.n)} → ${esc(sig.rec)} → ${sig.to.map(t=>C[t].a).join(", ")}</div>${msgs.join("; ")}.<div class="muted" style="font-size:12px;margin-top:3px">${esc(sig.d)} <i>Genes: ${esc(sig.g)}</i></div>`});
+  $("log").innerHTML=G.log.map(e=>`<div class="e ${e.cls}">${e.html}</div>`).join("");
+  setTimeout(()=>{drawCells();renderSig();renderGoals();},50);
+  if(PHONE())$("tissue").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function goalState(){
+  return G.m.goals.map(([k,v])=>{
+    if(k==="present")return typePresent(v);
+    if(k==="active")return typeActive(v);
+    if(k==="got"){const [t,s]=v.split(":");return typeGot(t,s);}
+  });
+}
+function renderGoals(){
+  const st=goalState();
+  $("goals").innerHTML=G.m.goals.map((g,i)=>`<div class="goal ${st[i]?"done":""}"><i>${st[i]?"✅":"⬜"}</i>${esc(g[2])}</div>`).join("")+
+    ((G.m.trap||[]).length?`<div class="goal" style="color:${G.traps?"var(--bad)":"var(--muted)"}"><i>${G.traps?"⚠️":"🚫"}</i>Avoid recruiting Tregs${G.traps?` (${G.traps}×)`:""}</div>`:"");
+  if(st.every(Boolean)&&!G.done)finish();
+}
+function hint(){
+  if(G.done)return;
+  G.hints++; const st=goalState();
+  const i=Math.min(G.hints-1,G.m.hint.length-1);
+  toast("💡 "+G.m.hint[i]+"  (−10)");
+  G.log.unshift({cls:"warn",html:"💡 <b>Hint:</b> "+esc(G.m.hint[i])});
+  $("log").innerHTML=G.log.map(e=>`<div class="e ${e.cls}">${e.html}</div>`).join("");
+}
+function finish(){
+  G.done=true;
+  const extra=Math.max(0,G.sent-G.m.opt);
+  const score=Math.max(0,100-10*extra-20*G.traps-10*G.hints);
+  const prev=P.best[G.m.id]; if(prev==null||score>prev){P.score+=score-(prev||0);P.best[G.m.id]=score;} save(); stats();
+  const st=Math.round(score/20); const idx=MISSIONS.indexOf(G.m), next=MISSIONS[idx+1];
+  const box=document.createElement("div"); box.className="note good";
+  box.innerHTML=`<b style="font-size:16px">🎉 Mission complete: ${score}/100</b> <span class="stars">${"★".repeat(st)}${"☆".repeat(5-st)}</span><br>
+    Signals sent: ${G.sent} (par ${G.m.opt}) · Extra signals: −${10*extra} · Hints: −${10*G.hints}${G.traps?` · Treg recruitment: −${20*G.traps}`:""}
+    <div style="margin-top:8px"><b>The relay you built:</b><ol style="margin:4px 0 0 18px;padding:0">${G.log.filter(e=>e.cls==="good").reverse().map(e=>`<li>${e.html.match(/<div class="chain">(.*?)<\/div>/)[1]}</li>`).join("")}</ol></div>
+    <p style="margin-top:10px"><button class="btn" id="again">↺ Replay</button> ${next?`<button class="btn primary" id="next">Next mission ▶</button>`:`<button class="btn primary" id="toMatch">Try Signal Match ▶</button>`}</p>`;
+  $("tissue").after(box);
+  $("again").onclick=()=>play(G.m.id); if(next)$("next").onclick=()=>play(next.id); else $("toMatch").onclick=matchStart;
+  if(PHONE())box.scrollIntoView({behavior:"smooth",block:"center"});
+  renderSig();
+}
+
+/* ======================= SIGNAL MATCH ======================= */
+let Q=null;
+function matchStart(){
+  setTab("match"); stats();
+  $("screen").innerHTML=`<div class="panel"><h2>🧩 Signal Match</h2>
+   <p class="muted" style="margin-top:0">Ten signals. For each one: who <b>sends</b> it, who <b>answers</b>, and (on Expert) through which <b>receptor</b>. +10 per correct answer; streaks are saved.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-l="1">Standard (sender + responder)</button><button class="btn" data-l="2">Expert (+ receptor)</button></div></div>`;
+  document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{Q={lvl:+b.dataset.l,round:0,score:0,streak:0,order:shuffle(S.slice()).slice(0,10)};nextQ();});
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function nextQ(){
+  if(Q.round>=Q.order.length){
+    P.score+=Q.score; save(); stats();
+    $("screen").innerHTML=`<div class="panel"><h2>🧩 Round complete</h2><p style="font-size:18px">You scored <b>${Q.score}</b> points. Best streak this round: <b>${Q.best||0}</b>.</p>
+      <p><button class="btn primary" id="again">Play again</button> <button class="btn" id="cx">Open the Signal Codex</button></p></div>`;
+    $("again").onclick=matchStart;$("cx").onclick=codex;return;
+  }
+  const s=Q.order[Q.round]; Q.stage=0; Q.s=s; Q.round++;
+  renderQ();
+}
+function qOptions(correctPool,allPool){
+  const correct=shuffle(correctPool.slice())[0];
+  const wrong=shuffle(allPool.filter(x=>!correctPool.includes(x))).slice(0,3);
+  return {correct,opts:shuffle([correct,...wrong])};
+}
+function renderQ(){
+  const s=Q.s; const stages=Q.lvl===2?3:2;
+  const senders=[...new Set(s.from.map(f=>f[0]))];
+  if(!Q.cur){
+    if(Q.stage===0)Q.cur=Object.assign(qOptions(senders,Object.keys(C)),{q:`Which cell type is a major <b>source</b> of ${esc(s.n)}?`,kind:"cell"});
+    else if(Q.stage===1)Q.cur=Object.assign(qOptions(s.to,Object.keys(C).filter(k=>!STRUCTURAL.has(k)||s.to.includes(k))),{q:`${esc(s.n)} ${s.act==="recruit"?"<b>recruits</b>":s.act==="adhesion"?"<b>captures</b>":"<b>activates</b>"} which cell type?`,kind:"cell"});
+    else Q.cur=Object.assign(qOptions([s.rec],[...new Set(S.map(x=>x.rec))]),{q:`Through which <b>receptor</b> does ${esc(s.n)} act?`,kind:"rec"});
+  }
+  const cur=Q.cur;
+  $("screen").innerHTML=`<div class="panel">
+    <div class="muted" style="font-size:13px">Signal ${Q.round}/10 · Question ${Q.stage+1}/${stages} · Score ${Q.score} · Streak ${Q.streak}🔥</div>
+    <div style="margin:10px 0"><span class="bigsig" style="border-color:${clsColor(s.cls)}">📡 ${esc(s.n)}</span> <span class="muted" style="font-size:13px">${esc(s.cls)} · gene: ${esc(s.g)}</span></div>
+    <div class="q">${cur.q}</div>
+    <div class="opts">${cur.opts.map(o=>`<button class="opt" data-o="${esc(o)}">${cur.kind==="cell"?cellBadge(o,true)+" "+esc(C[o].n):esc(o)}</button>`).join("")}</div>
+    <div id="fb"></div></div>`;
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(b));
+}
+function answer(b){
+  const cur=Q.cur,s=Q.s,stages=Q.lvl===2?3:2;
+  const pick=b.dataset.o;
+  const senders=[...new Set(s.from.map(f=>f[0]))];
+  const okSet=Q.stage===0?senders:Q.stage===1?s.to:[s.rec];
+  const ok=okSet.includes(pick);
+  document.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(okSet.includes(x.dataset.o))x.classList.add("right");else if(x===b)x.classList.add("wrong");});
+  if(ok){Q.score+=10;Q.streak++;Q.best=Math.max(Q.best||0,Q.streak);if(Q.streak>P.streak){P.streak=Q.streak;save();stats();}}else Q.streak=0;
+  const fromTxt=s.from.map(([t,r])=>C[t].n+(r==="active"?" (when activated)":r?` (after ${r.map(x=>byS[x].n.split(" (")[0]).join("/")})`:"")).join("; ");
+  $("fb").innerHTML=`<div class="note ${ok?"good":"bad"}"><b>${ok?"Correct!":"Not quite."}</b>
+    <div style="margin-top:4px"><b>Sources:</b> ${esc(fromTxt)}<br><b>Receptor:</b> ${esc(s.rec)}<br><b>${s.act==="recruit"?"Recruits":s.act==="adhesion"?"Captures":"Activates"}:</b> ${s.to.map(t=>C[t].n).join(", ")}</div>
+    <div class="muted" style="margin-top:4px">${esc(s.d)}</div><div style="margin-top:4px;font-size:12.5px">${refLink(s.id)}</div>
+    <p style="margin:8px 0 0"><button class="btn primary" id="nx">${Q.stage+1<stages?"Next question ▶":"Next signal ▶"}</button></p></div>`;
+  $("nx").onclick=()=>{Q.cur=null;Q.stage++; if(Q.stage>=stages)nextQ(); else renderQ();};
+}
+
+/* ======================= CODEX ======================= */
+let CX={q:"",cls:null};
+function codex(){
+  setTab("codex");
+  const classes=[...new Set(S.map(s=>s.cls.split(" ·")[0]))];
+  const list=S.filter(s=>(!CX.cls||s.cls.startsWith(CX.cls))&&(!CX.q||[s.n,s.g,s.rec,s.d,...s.from.map(f=>C[f[0]].n),...s.to.map(t=>C[t].n)].join(" ").toLowerCase().includes(CX.q.toLowerCase())));
+  $("screen").innerHTML=`<div class="panel"><h2>📖 Signal Codex <span class="muted" style="font-size:14px">(${S.length} signals)</span></h2>
+   <div class="filter"><input id="q" placeholder="Search a signal, gene, receptor or cell…" value="${esc(CX.q)}">${classes.map(c=>`<button class="fchip${CX.cls===c?" on":""}" data-c="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+   <div class="codex">${list.map(s=>`<div class="cx" style="border-left:4px solid ${clsColor(s.cls)}">
+     <h4>${esc(s.n)}</h4><div class="muted" style="font-size:12px">${esc(s.cls)} · genes: <b style="color:var(--text)">${esc(s.g)}</b></div>
+     <div class="row"><b>Sent by:</b><div class="chips">${s.from.map(([t,r])=>`<span style="border-color:${C[t].c};color:${C[t].c}">${esc(C[t].n)}${r==="active"?" ⚡":r?" (after "+r.map(x=>byS[x].n.split(" (")[0]).join("/")+")":""}</span>`).join("")}</div></div>
+     <div class="row"><b>Receptor:</b> ${esc(s.rec)}</div>
+     <div class="row"><b>${s.act==="recruit"?"Recruits":s.act==="adhesion"?"Captures":"Activates"}:</b><div class="chips">${s.to.map(t=>`<span style="border-color:${C[t].c};color:${C[t].c}">${esc(C[t].n)}</span>`).join("")}</div></div>
+     <div class="row muted">${esc(s.d)}</div><div class="row" style="font-size:12px">${refLink(s.id)}</div></div>`).join("")||'<div class="muted">No signal matches.</div>'}</div></div>`;
+  const q=$("q"); q.oninput=()=>{CX.q=q.value;const pos=q.selectionStart;codex();const n=$("q");n.focus();n.setSelectionRange(pos,pos);};
+  document.querySelectorAll(".fchip").forEach(b=>b.onclick=()=>{CX.cls=CX.cls===b.dataset.c?null:b.dataset.c;codex();});
+}
+
+/* ======================= HOW TO PLAY ======================= */
+function how(){
+  setTab("how");
+  $("screen").innerHTML=`<div class="panel" style="max-width:820px"><h2>How Signal Relay works</h2>
+   <p>Immune cells don't wander into tissues at random. Specific cells <b>send</b> specific signals, and only cells carrying the matching <b>receptor</b> answer. The game teaches both halves:</p>
+   <ul>
+    <li><b>Chemokines recruit.</b> A gradient of CXCL8 pulls CXCR1/2+ neutrophils out of the blood; CXCL9/10 pull CXCR3+ killer T cells; CCL19/21 bring CCR7+ naive T cells into lymph nodes.</li>
+    <li><b>Cytokines activate.</b> IL-12 switches NK and T cells on; IFN-γ makes tissue cells produce CXCL9/10; IL-17 makes epithelium call neutrophils.</li>
+    <li><b>Contact ligands</b> (CD40L, CD80/86, NKG2D ligands) need cells side by side.</li>
+    <li><b>Adhesion molecules</b> (ICAM-1, VCAM-1) on activated endothelium let rolling cells stick, so later recruitment brings more cells.</li>
+    <li><b>Danger signals</b> from dying cells (ATP, calreticulin, HMGB1) start immunity against tumours.</li>
+   </ul>
+   <h3>Missions</h3><p>Tap a cell, then a signal. Signals marked 🔒 unlock once that cell is activated (⚡) or has received another signal, just like real induced genes. Reach every goal in as few signals as possible.</p>
+   <p><b>Scoring:</b> 100 per mission, −10 per signal beyond par, −10 per hint, −20 each time you recruit Tregs into a tumour. Best scores are saved.</p>
+   <h3>Signal Match &amp; Codex</h3><p>Drill sender → signal → receptor → responder, and browse all ${S.length} signals with their official gene symbols and a key paper each.</p>
+   <p><button class="btn primary" id="go">Start Mission 1 ▶</button></p></div>`;
+  $("go").onclick=()=>play(MISSIONS[0].id);
+}
+
+/* ======================= INIT ======================= */
+stats();
+let first=true; try{first=!localStorage.getItem(SAVE_KEY+".seen");localStorage.setItem(SAVE_KEY+".seen","1");}catch(e){}
+first?how():missionList();
+</script>
+</body>
+</html>
