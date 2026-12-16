@@ -17,6 +17,17 @@
  */
 window.ONCOARCADE_GAMES = [
   {
+    id: "carbon-quest",
+    title: "Carbon Quest: Glycolysis & the TCA Cycle",
+    emoji: "⚗️",
+    tagline: "Follow one glucose through glycolysis, pyruvate dehydrogenase and the TCA cycle: enzymes, products, ATP/NADH/FADH₂ yield, regulation, and cancer metabolism cases (Warburg, IDH, SDH, FH).",
+    topics: ["Metabolism", "Biochemistry", "Cancer biology"],
+    level: "All levels",
+    minutes: 25,
+    status: "live",
+    added: "2026-12-16"
+  },
+  {
     id: "signal-relay",
     title: "Signal Relay: Call in the Immune Cells",
     emoji: "📡",

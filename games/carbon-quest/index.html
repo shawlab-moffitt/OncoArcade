@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Carbon Quest: Glycolysis &amp; the TCA Cycle · OncoArcade</title>
+<meta name="description" content="Follow a glucose molecule through glycolysis, pyruvate dehydrogenase and the TCA cycle: enzymes, products, energy yield, regulation and cancer metabolism.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0b1020;--panel:#131a2e;--panel2:#1a2340;--line:#2a3558;--text:#e8ecf8;--muted:#97a2c4;--accent:#34d399;--accent2:#fbbf24;--good:#4ade80;--bad:#f87171;--glyc:#fbbf24;--link:#f472b6;--tca:#38bdf8;--lac:#a78bfa}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:#9fb6ff}
+button{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:11px 16px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,#0f2a24,#14213f)}
+header h1{font-size:19px;margin:0}
+header h1 span{color:var(--accent)}
+.home{color:var(--muted);text-decoration:none;font-size:13px;font-weight:700;border:1px solid var(--line);border-radius:8px;padding:5px 10px}
+.home:hover{color:var(--text);border-color:var(--accent)}
+.stats{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.stats b{color:var(--text)}
+.tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.tab{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13.5px}
+.tab.on{background:var(--accent);border-color:var(--accent);color:#04281c;font-weight:800}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 13px;font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#04281c;font-weight:800}
+.btn.small{padding:4px 10px;font-size:12.5px}
+main{max-width:1280px;margin:0 auto;padding:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.panel h2{margin:0 0 8px;font-size:18px}
+.panel h3{margin:12px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.muted{color:var(--muted)}
+.ws{display:grid;grid-template-columns:400px minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:900px){.ws{grid-template-columns:1fr}}
+.mapwrap{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}
+@media(max-width:900px){.mapwrap{position:static;max-height:none;order:2}}
+svg#map{width:100%;height:auto;display:block}
+.node rect{rx:9;ry:9}
+.node text{font-size:11.5px;font-weight:700;fill:#e8ecf8;pointer-events:none}
+.node .cnum{font-size:9.5px;font-weight:600;fill:#97a2c4}
+.edge{stroke-width:3;fill:none}
+.elabel{font-size:9.8px;font-weight:700;pointer-events:none}
+.hit{cursor:pointer}
+.hit:hover .edgeHalo{stroke-opacity:.35}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.level{background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:left}
+.level.sel{border-color:var(--accent);background:#0f2a24}
+.level b{font-size:15px}
+.level small{display:block;color:var(--muted);margin-top:4px;font-size:12.5px}
+.q{font-size:17px;font-weight:700;margin:4px 0 10px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:560px){.opts{grid-template-columns:1fr}}
+.opt{text-align:left;background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt.right{border-color:var(--good);background:#0f2a1c}
+.opt.wrong{border-color:var(--bad);background:#2a1215}
+.opt:disabled{cursor:default}
+.reaction{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px;margin:6px 0 4px}
+.mol{display:inline-flex;flex-direction:column;align-items:center;background:#0f1528;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-weight:800}
+.mol small{font-weight:600;color:var(--muted);font-size:11px}
+.carbons{display:flex;gap:3px;margin-top:3px}
+.carbons i{width:9px;height:9px;border-radius:50%;background:#34d399;display:inline-block}
+.carbons i.co2{background:#64748b}
+.ledger{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.led{background:#0f1528;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.led b{display:block;font-size:20px}
+.led small{color:var(--muted);font-size:11.5px}
+.led.flash{animation:fl .7s}
+@keyframes fl{0%{box-shadow:0 0 0 0 #34d399}60%{box-shadow:0 0 0 8px #34d39900}100%{box-shadow:none}}
+.note{font-size:13.5px;padding:10px 12px;border-radius:10px;margin-top:10px}
+.note.good{background:#0f2a1c;border:1px solid #1f6b43}
+.note.bad{background:#2a1215;border:1px solid #7a2a31}
+.note.info{background:#141d3a;border:1px solid #33447a}
+.progress{height:8px;border-radius:9px;background:#0f1528;overflow:hidden;margin:6px 0 10px}
+.progress i{display:block;height:100%;background:linear-gradient(90deg,var(--glyc),var(--link),var(--tca));transition:width .3s}
+.stagechip{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:99px;color:#0b1020}
+.cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.case{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:5px}
+.case:hover{border-color:var(--accent)}
+.case .t{font-weight:800}
+.detail table{width:100%;border-collapse:collapse;font-size:13.5px}
+.detail td{border-bottom:1px solid var(--line);padding:6px 4px;vertical-align:top}
+.detail td:first-child{color:var(--muted);width:120px}
+.gene{display:inline-block;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:#0f1528;border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin:1px 2px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0f2a24;border:1px solid var(--accent);padding:9px 15px;border-radius:10px;font-weight:600;display:none;z-index:30;max-width:92vw;text-align:center}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:14px}
+@media(max-width:700px){
+  main{padding:10px}
+  header{padding:9px 12px}
+  header h1{font-size:17px}
+  header h1 .sub{display:none}
+  .tabs{margin-left:0;width:100%}
+  .tab{flex:1}
+  .panel{padding:12px}
+  .btn,.tab{min-height:40px}
+  .q{font-size:16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <a href="../../" class="home" title="Back to OncoArcade">◀ OncoArcade</a>
+  <h1>⚗️ Carbon <span>Quest</span><span class="sub" style="color:var(--muted);font-weight:600;font-size:14px"> · Glycolysis &amp; the TCA cycle</span></h1>
+  <div class="stats"><div>Score: <b id="sS">0</b></div><div>Runs completed: <b id="sR">0</b></div><div>Cases solved: <b id="sC">0</b>/<b id="sCt">0</b></div></div>
+  <div class="tabs">
+    <button class="tab" data-tab="build">🧪 Pathway Builder</button>
+    <button class="tab" data-tab="detect">🕵️ Metabolic Detective</button>
+    <button class="tab" data-tab="map">🗺️ Pathway Map</button>
+  </div>
+</header>
+<main id="screen"></main>
+<footer>A teaching simplification: textbook stoichiometry for one glucose; real cells branch, shuttle and regulate these pathways. Part of <a href="../../">OncoArcade</a>.</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ===================== METABOLITES ===================== */
+const M={
+ glc:{n:"Glucose",c:6},g6p:{n:"Glucose-6-phosphate",s:"G6P",c:6},f6p:{n:"Fructose-6-phosphate",s:"F6P",c:6},f16bp:{n:"Fructose-1,6-bisphosphate",s:"F1,6BP",c:6},
+ dhap:{n:"Dihydroxyacetone phosphate",s:"DHAP",c:3},g3p:{n:"Glyceraldehyde-3-phosphate",s:"G3P",c:3},bpg:{n:"1,3-Bisphosphoglycerate",s:"1,3-BPG",c:3},
+ pg3:{n:"3-Phosphoglycerate",s:"3PG",c:3},pg2:{n:"2-Phosphoglycerate",s:"2PG",c:3},pep:{n:"Phosphoenolpyruvate",s:"PEP",c:3},pyr:{n:"Pyruvate",c:3},lac:{n:"Lactate",c:3},
+ acoa:{n:"Acetyl-CoA",c:2},cit:{n:"Citrate",c:6},icit:{n:"Isocitrate",c:6},akg:{n:"α-Ketoglutarate",s:"α-KG",c:5},scoa:{n:"Succinyl-CoA",c:4},
+ suc:{n:"Succinate",c:4},fum:{n:"Fumarate",c:4},mal:{n:"Malate",c:4},oaa:{n:"Oxaloacetate",s:"OAA",c:4},
+};
+const short=id=>M[id].s||M[id].n;
+
+/* ===================== STEPS =====================
+ mult = times per glucose; led = ledger change per occurrence */
+const STEPS=[
+ {id:"hk",st:"Glycolysis",from:["glc"],to:["g6p"],enz:"Hexokinase",genes:["HK1","HK2","HK3","GCK"],cof:"ATP → ADP (1 ATP invested)",led:{inv:1},mult:1,irr:true,loc:"Cytosol",
+  fact:"Glucose-6-phosphate inhibits it (product inhibition), and phosphorylation traps glucose inside the cell",
+  more:"HK2 is highly expressed in many tumours and binds mitochondria. GCK (glucokinase) is the liver/β-cell form with low affinity."},
+ {id:"gpi",st:"Glycolysis",from:["g6p"],to:["f6p"],enz:"Phosphoglucose isomerase",genes:["GPI"],cof:"No cofactor change",led:{},mult:1,irr:false,loc:"Cytosol",
+  fact:"Isomerises an aldose (glucose) into a ketose (fructose)",more:"Readily reversible. 2-deoxyglucose-6-phosphate and FDG-6-phosphate cannot be processed here, so they are trapped."},
+ {id:"pfk",st:"Glycolysis",from:["f6p"],to:["f16bp"],enz:"Phosphofructokinase-1",genes:["PFKL","PFKM","PFKP"],cof:"ATP → ADP (1 ATP invested)",led:{inv:1},mult:1,irr:true,loc:"Cytosol",
+  fact:"The committed, rate-limiting step: activated by AMP and fructose-2,6-bisphosphate, inhibited by ATP and citrate",
+  more:"Fructose-2,6-bisphosphate is made by PFKFB enzymes (PFKFB3 is up in many cancers)."},
+ {id:"ald",st:"Glycolysis",from:["f16bp"],to:["dhap","g3p"],enz:"Aldolase",genes:["ALDOA","ALDOB","ALDOC"],cof:"No cofactor change",led:{},mult:1,irr:false,loc:"Cytosol",
+  fact:"Splits one 6-carbon sugar into two 3-carbon trioses",more:"ALDOB is the liver form; its deficiency causes hereditary fructose intolerance."},
+ {id:"tpi",st:"Glycolysis",from:["dhap"],to:["g3p"],enz:"Triose phosphate isomerase",genes:["TPI1"],cof:"No cofactor change",led:{},mult:1,irr:false,loc:"Cytosol",
+  fact:"A 'catalytically perfect' enzyme that converts DHAP so that both halves of glucose continue down the pathway",more:"From here on, every step happens twice per glucose."},
+ {id:"gapdh",st:"Glycolysis",from:["g3p"],to:["bpg"],enz:"Glyceraldehyde-3-phosphate dehydrogenase",genes:["GAPDH"],cof:"NAD⁺ → NADH (inorganic phosphate added)",led:{nadh:1},mult:2,irr:false,loc:"Cytosol",
+  fact:"The only oxidation in glycolysis; it captures energy in a high-energy acyl-phosphate, and arsenate can replace phosphate here",
+  more:"NAD⁺ must be regenerated (by lactate dehydrogenase or mitochondrial shuttles) for glycolysis to continue."},
+ {id:"pgk",st:"Glycolysis",from:["bpg"],to:["pg3"],enz:"Phosphoglycerate kinase",genes:["PGK1","PGK2"],cof:"ADP → ATP (substrate-level phosphorylation)",led:{atp:1},mult:2,irr:false,loc:"Cytosol",
+  fact:"The first ATP-producing step of glycolysis (substrate-level phosphorylation)",more:"Two ATP here (one per triose) pay back the two invested earlier."},
+ {id:"pgam",st:"Glycolysis",from:["pg3"],to:["pg2"],enz:"Phosphoglycerate mutase",genes:["PGAM1","PGAM2"],cof:"No cofactor change",led:{},mult:2,irr:false,loc:"Cytosol",
+  fact:"Moves the phosphate group from carbon 3 to carbon 2",more:"3-phosphoglycerate is also the branch point into serine synthesis (PHGDH), important in some cancers."},
+ {id:"eno",st:"Glycolysis",from:["pg2"],to:["pep"],enz:"Enolase",genes:["ENO1","ENO2","ENO3"],cof:"H₂O released (dehydration)",led:{},mult:2,irr:false,loc:"Cytosol",
+  fact:"A dehydration that creates a high-energy enol-phosphate, inhibited by fluoride",more:"Sodium fluoride blood tubes stop glycolysis here so glucose readings stay accurate."},
+ {id:"pk",st:"Glycolysis",from:["pep"],to:["pyr"],enz:"Pyruvate kinase",genes:["PKM","PKLR"],cof:"ADP → ATP (substrate-level phosphorylation)",led:{atp:1},mult:2,irr:true,loc:"Cytosol",
+  fact:"Irreversible and feed-forward activated by fructose-1,6-bisphosphate; tumours favour the less active PKM2 splice isoform",
+  more:"Net from glycolysis: 2 ATP, 2 NADH and 2 pyruvate per glucose."},
+ {id:"pdh",st:"Link reaction",from:["pyr"],to:["acoa"],enz:"Pyruvate dehydrogenase complex",genes:["PDHA1","PDHB","DLAT","DLD"],cof:"NAD⁺ → NADH; CO₂ released; CoA added",led:{nadh:1,co2:1},mult:2,irr:true,loc:"Mitochondrial matrix",
+  fact:"Links glycolysis to the TCA cycle; switched off when PDK kinases phosphorylate it (dichloroacetate blocks PDK)",
+  more:"HIF-1 induces PDK1 in hypoxia, diverting pyruvate to lactate. The first carbon leaves as CO₂ here."},
+ {id:"cs",st:"TCA cycle",from:["acoa","oaa"],to:["cit"],enz:"Citrate synthase",genes:["CS"],cof:"CoA released (H₂O used)",led:{},mult:2,irr:true,loc:"Mitochondrial matrix",
+  fact:"Joins the 2-carbon acetyl group to 4-carbon oxaloacetate, making a 6-carbon tricarboxylic acid",
+  more:"Citrate exported to the cytosol feeds fatty-acid synthesis (ACLY), a key route in proliferating cells."},
+ {id:"aco",st:"TCA cycle",from:["cit"],to:["icit"],enz:"Aconitase",genes:["ACO2"],cof:"No cofactor change (via cis-aconitate)",led:{},mult:2,irr:false,loc:"Mitochondrial matrix",
+  fact:"An iron–sulfur enzyme that isomerises its substrate via cis-aconitate",more:"Fluoroacetate is converted to fluorocitrate, which blocks aconitase."},
+ {id:"idh",st:"TCA cycle",from:["icit"],to:["akg"],enz:"Isocitrate dehydrogenase",genes:["IDH3A","IDH3B","IDH3G","IDH2"],cof:"NAD⁺ → NADH; CO₂ released",led:{nadh:1,co2:1},mult:2,irr:true,loc:"Mitochondrial matrix",
+  fact:"The first oxidative decarboxylation of the cycle; mutant IDH1/IDH2 make the oncometabolite 2-hydroxyglutarate",
+  more:"IDH3 (NAD⁺) runs the cycle. IDH2 (mitochondrial) and IDH1 (cytosolic) use NADP⁺; their hotspot mutations occur in glioma and AML."},
+ {id:"ogdh",st:"TCA cycle",from:["akg"],to:["scoa"],enz:"α-Ketoglutarate dehydrogenase complex",genes:["OGDH","DLST","DLD"],cof:"NAD⁺ → NADH; CO₂ released; CoA added",led:{nadh:1,co2:1},mult:2,irr:true,loc:"Mitochondrial matrix",
+  fact:"A PDH-like multienzyme complex that performs the second oxidative decarboxylation",more:"Shares the E3 subunit (DLD) with the pyruvate dehydrogenase complex."},
+ {id:"scs",st:"TCA cycle",from:["scoa"],to:["suc"],enz:"Succinyl-CoA synthetase",genes:["SUCLG1","SUCLG2","SUCLA2"],cof:"GDP → GTP (or ADP → ATP); CoA released",led:{gtp:1},mult:2,irr:false,loc:"Mitochondrial matrix",
+  fact:"The cycle's only substrate-level phosphorylation",more:"SUCLA2 makes ATP; SUCLG2 makes GTP."},
+ {id:"sdh",st:"TCA cycle",from:["suc"],to:["fum"],enz:"Succinate dehydrogenase",genes:["SDHA","SDHB","SDHC","SDHD"],cof:"FAD → FADH₂",led:{fadh2:1},mult:2,irr:false,loc:"Inner mitochondrial membrane",
+  fact:"The only TCA enzyme bound to the inner membrane, where it is also Complex II of the electron transport chain",
+  more:"Inherited SDH mutations cause paraganglioma, pheochromocytoma and GIST; succinate accumulates."},
+ {id:"fh",st:"TCA cycle",from:["fum"],to:["mal"],enz:"Fumarase (fumarate hydratase)",genes:["FH"],cof:"H₂O added (hydration)",led:{},mult:2,irr:false,loc:"Mitochondrial matrix",
+  fact:"Adds water across a double bond; its inherited loss causes leiomyomatosis and renal cell cancer (HLRCC)",more:"Fumarate builds up and modifies cysteines ('succination')."},
+ {id:"mdh",st:"TCA cycle",from:["mal"],to:["oaa"],enz:"Malate dehydrogenase",genes:["MDH2"],cof:"NAD⁺ → NADH",led:{nadh:1},mult:2,irr:false,loc:"Mitochondrial matrix",
+  fact:"Regenerates oxaloacetate so the cycle can accept the next acetyl group",more:"Thermodynamically uphill; it is pulled forward because citrate synthase consumes oxaloacetate."},
+];
+const EXTRA={id:"ldh",st:"Fermentation",from:["pyr"],to:["lac"],enz:"Lactate dehydrogenase",genes:["LDHA","LDHB"],cof:"NADH → NAD⁺",led:{},mult:0,irr:false,loc:"Cytosol",
+  fact:"Regenerates NAD⁺ so glycolysis can keep running without oxygen, and many tumours run it even with oxygen (the Warburg effect)",more:"LDHA favours pyruvate → lactate and is a HIF-1 and MYC target."};
+const ALL=[...STEPS,EXTRA]; const byId=Object.fromEntries(ALL.map(s=>[s.id,s]));
+const STCOL={"Glycolysis":"var(--glyc)","Link reaction":"var(--link)","TCA cycle":"var(--tca)","Fermentation":"var(--lac)"};
+
+/* ===================== CASES ===================== */
+const CASES=[
+ {id:"warburg",t:"The Oxygen Paradox",e:"🔥",story:"A tumour biopsy is well oxygenated, yet the cancer cells take up glucose avidly and pour out lactate. Otto Warburg described this in the 1920s.",
+  step:"ldh",q2:"What do the tumour cells secrete in excess?",a2:"Lactate",d2:["Citrate","Acetyl-CoA","Succinate"],
+  ex:"Aerobic glycolysis (the Warburg effect): LDHA converts pyruvate to lactate to regenerate NAD⁺, which keeps glycolysis running fast and frees intermediates for biosynthesis. HK2, PKM2 and LDHA are commonly up-regulated.",
+  refs:[["Warburg 1956","10.1126/science.123.3191.309"],["Vander Heiden et al. 2009","10.1126/science.1160809"]]},
+ {id:"pet",t:"Glowing on the PET Scan",e:"📸",story:"A patient's lymphoma lights up on an ¹⁸F-FDG PET scan. FDG is a glucose analogue that enters cells through glucose transporters.",
+  step:"hk",q2:"Why does FDG stay inside the cancer cells?",a2:"FDG-6-phosphate is made but cannot be isomerised further, so it is trapped",d2:["FDG is converted to lactate","FDG enters the TCA cycle as acetyl-CoA","FDG blocks pyruvate kinase"],
+  ex:"Hexokinase phosphorylates FDG, but phosphoglucose isomerase cannot use FDG-6-phosphate, so the label accumulates in glucose-hungry tissues. This is the basis of clinical PET imaging.",
+  refs:[["Gambhir 2002","10.1038/nrc882"]]},
+ {id:"idh",t:"A Mutant in the Brain",e:"🧠",story:"A young adult's low-grade glioma carries an IDH1 R132H mutation. Mass spectrometry of the tumour shows a metabolite that is barely present in normal brain.",
+  step:"idh",q2:"Which oncometabolite accumulates?",a2:"2-Hydroxyglutarate (D-2HG)",d2:["Lactate","Succinate","Citrate"],
+  ex:"Mutant IDH1/IDH2 gain a new activity: they reduce α-ketoglutarate to D-2-hydroxyglutarate, which inhibits α-KG-dependent dioxygenases (TET DNA demethylases, histone demethylases), reshaping the epigenome. IDH inhibitors (ivosidenib, vorasidenib) target this.",
+  refs:[["Dang et al. 2009","10.1038/nature08617"]],note:"Crossref lists a correction notice for this paper."},
+ {id:"sdh",t:"Tumours of the Nerve Ganglia",e:"🧬",story:"A family has several members with paragangliomas. Genetic testing finds a germline SDHB mutation. The tumours behave as if they were hypoxic, even though they are not.",
+  step:"sdh",q2:"Which metabolite builds up?",a2:"Succinate",d2:["Fumarate","Malate","2-Hydroxyglutarate"],
+  ex:"Without SDH, succinate accumulates and inhibits the prolyl hydroxylases that tag HIF-α for destruction, so HIF is stabilised ('pseudohypoxia') and drives angiogenesis and glycolysis.",
+  refs:[["Selak et al. 2005","10.1016/j.ccr.2004.11.022"]]},
+ {id:"fh",t:"Fibroids and Kidney Cancer",e:"🫘",story:"A woman with multiple skin and uterine leiomyomas develops an aggressive papillary renal cancer. She carries a germline mutation in a TCA-cycle enzyme.",
+  step:"fh",q2:"Which metabolite accumulates?",a2:"Fumarate",d2:["Succinate","Oxaloacetate","Isocitrate"],
+  ex:"Hereditary leiomyomatosis and renal cell cancer (HLRCC) is caused by loss of fumarate hydratase (FH). Fumarate accumulates, stabilises HIF and covalently modifies proteins (succination of KEAP1 activates NRF2).",
+  refs:[["Tomlinson et al. 2002 (Multiple Leiomyoma Consortium)","10.1038/ng849"]]},
+ {id:"pkm2",t:"The Slow Switch",e:"🐢",story:"Proliferating tumour cells splice the pyruvate kinase gene to make a less active isoform, slowing the very last step of glycolysis.",
+  step:"pk",q2:"What does slowing this step give the tumour?",a2:"Upstream glycolytic intermediates build up and feed biosynthesis (serine, nucleotides, lipids)",d2:["More ATP from oxidative phosphorylation","Faster flux into the TCA cycle","Less glucose uptake"],
+  ex:"The PKM2 isoform (from alternative splicing of PKM) has low, regulatable activity. Intermediates upstream of PEP are diverted into biosynthetic branches such as serine synthesis and the pentose phosphate pathway, supporting growth.",
+  refs:[["Christofk et al. 2008","10.1038/nature06734"]]},
+ {id:"pdk",t:"Hypoxia Closes the Gate",e:"🚪",story:"In the hypoxic core of a tumour, HIF-1 switches on a kinase that keeps pyruvate out of the mitochondria. A drug, dichloroacetate, blocks that kinase.",
+  step:"pdh",q2:"What happens to pyruvate when this gate is closed?",a2:"It is converted to lactate instead of acetyl-CoA",d2:["It is converted to citrate in the cytosol","It is exported unchanged into the blood","It is converted back to glucose"],
+  ex:"PDK1 (a HIF-1 target) phosphorylates and inactivates the pyruvate dehydrogenase complex, so pyruvate is reduced to lactate. Dichloroacetate inhibits PDK, reactivating PDH and pushing pyruvate back into oxidative metabolism.",
+  refs:[["Kim et al. 2006","10.1016/j.cmet.2006.02.002"],["Bonnet et al. 2007","10.1016/j.ccr.2006.10.020"]]},
+ {id:"fluoride",t:"The Grey-Top Tube",e:"🧪",story:"Blood for a glucose test is collected into a tube containing sodium fluoride. Without it, red and white cells keep consuming glucose and the result reads falsely low.",
+  step:"eno",q2:"Which intermediate builds up behind the block?",a2:"2-Phosphoglycerate",d2:["Phosphoenolpyruvate","Pyruvate","Fructose-6-phosphate"],
+  ex:"Fluoride (with phosphate and Mg²⁺) inhibits enolase, stopping the conversion of 2-phosphoglycerate to phosphoenolpyruvate, so glycolysis halts in the sample and glucose is preserved.",refs:[]},
+];
+
+/* ===================== STATE ===================== */
+const GAME_ID="carbon-quest", SAVE_KEY="oncoarcade."+GAME_ID+".save";
+let P={score:0,runs:0,best:{},cases:{},level:"ug"};
+try{P=Object.assign(P,JSON.parse(localStorage.getItem(SAVE_KEY))||{});}catch(e){}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(P));
+  const done=(P.runs>0?1:0)+Object.keys(P.cases).length;
+  localStorage.setItem("oncoarcade.progress."+GAME_ID,JSON.stringify({pct:Math.round(100*done/(1+CASES.length)),score:P.score,updated:Date.now()}));}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const doi=(d,l)=>`<a href="https://doi.org/${d.replace(/\(/g,"%28").replace(/\)/g,"%29")}" target="_blank" rel="noopener">${esc(l)}</a>`;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast._t);toast._t=setTimeout(()=>e.style.display="none",2400);}
+function stats(){$("sS").textContent=P.score;$("sR").textContent=P.runs;$("sC").textContent=Object.keys(P.cases).length;$("sCt").textContent=CASES.length;}
+function setTab(t){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>({build:buildHome,detect:detectHome,map:mapHome})[b.dataset.tab]());
+const PHONE=()=>window.matchMedia("(max-width:900px)").matches;
+
+/* ===================== MAP (SVG) ===================== */
+const POS={glc:[150,30],g6p:[150,92],f6p:[150,154],f16bp:[150,216],dhap:[62,286],g3p:[238,286],bpg:[238,350],pg3:[238,412],pg2:[238,474],pep:[238,536],pyr:[238,600],lac:[355,600],acoa:[238,668]};
+(function(){const cx=200,cy=880,r=128;const ring=["cit","icit","akg","scoa","suc","fum","mal","oaa"];
+  ring.forEach((m,i)=>{const a=-Math.PI/2+i*2*Math.PI/8+Math.PI/8;POS[m]=[Math.round(cx+r*Math.cos(a)),Math.round(cy+r*Math.sin(a))];});})();
+function edgeEnds(s){ // returns array of [from,to] metabolite pairs to draw
+  if(s.id==="ald")return [["f16bp","dhap"],["f16bp","g3p"]];
+  if(s.id==="cs")return [["oaa","cit"],["acoa","cit"]];
+  return [[s.from[0],s.to[0]]];
+}
+function mapSVG(opts){
+  // opts: {done:Set, cur:id, clickable:bool, highlight:id}
+  const o=Object.assign({done:new Set(ALL.map(s=>s.id)),cur:null,clickable:true,highlight:null,showLabels:true},opts);
+  let s=`<svg id="map" viewBox="0 0 400 1040" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Map of glycolysis and the TCA cycle">
+  <defs>${Object.entries({g:"#fbbf24",l:"#f472b6",t:"#38bdf8",f:"#a78bfa",x:"#3a4670",c:"#34d399"}).map(([k,c])=>`<marker id="ar${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join("")}</defs>
+  <text x="8" y="16" fill="#fbbf24" font-size="11" font-weight="800">GLYCOLYSIS</text><text x="8" y="29" fill="#fbbf24" font-size="10" opacity=".8">cytosol</text>
+  <text x="8" y="652" fill="#f472b6" font-size="11" font-weight="800">LINK</text>
+  <text x="8" y="712" fill="#38bdf8" font-size="11" font-weight="800">TCA CYCLE · mitochondria</text>
+  <rect x="40" y="720" width="320" height="310" rx="40" fill="none" stroke="#1e3a5f" stroke-dasharray="5 5"/>`;
+  for(const st of ALL){
+    const col={"Glycolysis":"#fbbf24","Link reaction":"#f472b6","TCA cycle":"#38bdf8","Fermentation":"#a78bfa"}[st.st];
+    const mk={"Glycolysis":"g","Link reaction":"l","TCA cycle":"t","Fermentation":"f"}[st.st];
+    const done=o.done.has(st.id), cur=o.cur===st.id, hl=o.highlight===st.id;
+    for(const [a,b] of edgeEnds(st)){
+      const [x1,y1]=POS[a],[x2,y2]=POS[b];
+      const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;
+      const sx=x1+ux*20,sy=y1+uy*15,ex=x2-ux*22,ey=y2-uy*17;
+      const c=done?col:cur?"#34d399":"#3a4670";
+      s+=`<g class="${o.clickable?"hit":""}" data-step="${st.id}">
+        <line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${c}" stroke-opacity="0" stroke-width="18" class="edgeHalo"/>
+        <line class="edge" x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${c}" ${cur||hl?'stroke-width="5"':""} ${done||cur?"":'stroke-dasharray="4 4"'} marker-end="url(#ar${done?mk:cur?"c":"x"})">${cur?'<animate attributeName="stroke-opacity" values="1;.35;1" dur="1.2s" repeatCount="indefinite"/>':""}</line>
+        ${hl?`<circle cx="${(sx+ex)/2}" cy="${(sy+ey)/2}" r="14" fill="none" stroke="#f87171" stroke-width="3"/>`:""}</g>`;
+    }
+    if(o.showLabels&&(done||cur)){
+      const [a,b]=edgeEnds(st)[st.id==="cs"?1:0];const [x1,y1]=POS[a],[x2,y2]=POS[b];
+      let mx=(x1+x2)/2,my=(y1+y2)/2; let anchor="start",off=8;
+      if(st.st==="TCA cycle"){const cx=200,cy=880;const vx=mx-cx,vy=my-cy,L=Math.hypot(vx,vy)||1;mx=cx+vx/L*(L+(st.id==="cs"?0:30));my=cy+vy/L*(L+(st.id==="cs"?0:24));anchor=mx<cx-20?"end":mx>cx+20?"start":"middle";off=0;}
+      if(st.id==="ald"){mx=150;my=262;anchor="middle";off=0;}
+      if(st.id==="tpi"){mx=150;my=280;anchor="middle";off=0;}
+      if(st.id==="ldh"){my+=14;anchor="middle";off=0;}
+      if(st.id==="pdh"){anchor="start";}
+      const ABBR={hk:"Hexokinase",gpi:"PGI",pfk:"PFK-1",ald:"Aldolase",tpi:"TPI",gapdh:"GAPDH",pgk:"PGK",pgam:"PGAM",eno:"Enolase",pk:"Pyruvate kinase",pdh:"PDH complex",ldh:"LDH",cs:"CS",aco:"Aconitase",idh:"IDH",ogdh:"α-KGDH",scs:"SCS",sdh:"SDH",fh:"Fumarase",mdh:"MDH"};
+      const lbl=cur&&!done?"?":ABBR[st.id];
+      s+=`<text class="elabel" x="${mx+off}" y="${my+3}" text-anchor="${anchor}" fill="${cur&&!done?"#34d399":col}">${esc(lbl)}</text>`;
+    }
+  }
+  for(const [id,[x,y]] of Object.entries(POS)){
+    const m=M[id], w=Math.max(46,short(id).length*7+12);
+    s+=`<g class="node"><rect x="${x-w/2}" y="${y-14}" width="${w}" height="28" fill="#0f1528" stroke="${id==="lac"?"#a78bfa":["acoa","pyr"].includes(id)?"#f472b6":POS[id][1]>700?"#38bdf8":"#fbbf24"}" stroke-width="1.5"/>
+      <text x="${x}" y="${y+1}" text-anchor="middle">${esc(short(id))}</text><text class="cnum" x="${x}" y="${y+11}" text-anchor="middle">${m.c}C</text></g>`;
+  }
+  s+=`<text x="200" y="884" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="800" opacity=".7">Krebs / citric acid cycle</text></svg>`;
+  return s;
+}
+function bindMap(cb){document.querySelectorAll("#map .hit").forEach(g=>g.onclick=()=>cb(g.dataset.step));}
+
+/* ===================== PATHWAY BUILDER ===================== */
+const LEVELS=[
+ {id:"hs",name:"Explorer",who:"High school",d:"Name the enzyme for each step. Hints show the step's reaction type.",qs:["enz"]},
+ {id:"ug",name:"Analyst",who:"Undergraduate",d:"Enzyme + product for each step.",qs:["enz","prod"]},
+ {id:"gr",name:"Scientist",who:"Graduate",d:"Enzyme, product and the cofactor change (ATP, NADH, FADH₂, GTP, CO₂).",qs:["enz","prod","cof"]},
+ {id:"pi",name:"Principal Investigator",who:"Researcher",d:"All of the above plus regulation, clinical and cancer facts for each step.",qs:["enz","prod","cof","fact"]},
+];
+let B=null;
+function buildHome(){
+  setTab("build"); stats();
+  $("screen").innerHTML=`<div class="ws"><div class="panel mapwrap">${mapSVG({done:new Set(),showLabels:false,clickable:false})}</div>
+   <div class="panel"><h2>🧪 Pathway Builder</h2>
+    <p style="margin-top:0">Follow one molecule of <b>glucose</b> through the <b style="color:var(--glyc)">10 steps of glycolysis</b>, the <b style="color:var(--link)">pyruvate dehydrogenase link</b> and the <b style="color:var(--tca)">8 steps of the TCA cycle</b>. At each step, name what happens. Your energy ledger fills as you go, counting both halves of glucose.</p>
+    <h3>Choose your level</h3>
+    <div class="levels">${LEVELS.map(l=>`<button class="level${P.level===l.id?" sel":""}" data-l="${l.id}"><b>${l.name}</b> <span class="muted">· ${l.who}</span><small>${l.d}</small>${P.best[l.id]!=null?`<small style="color:var(--good)">Best: ${P.best[l.id]}%</small>`:""}</button>`).join("")}</div>
+    <h3>Scoring</h3><p class="muted" style="margin:0;font-size:13.5px">+10 for each question answered right first time. A wrong answer or a hint takes 10 off that question (minimum 0). The final energy-ledger quiz is worth 50.</p>
+    <p style="margin-top:14px"><button class="btn primary" id="go">Start with glucose ▶</button></p></div></div>`;
+  document.querySelectorAll(".level").forEach(b=>b.onclick=()=>{P.level=b.dataset.l;save();buildHome();});
+  $("go").onclick=startRun;
+}
+function startRun(){
+  const L=LEVELS.find(l=>l.id===P.level);
+  B={L,i:0,qi:0,pts:0,max:0,done:new Set(),led:{inv:0,atp:0,nadh:0,fadh2:0,gtp:0,co2:0},tries:0,hinted:false};
+  renderStep();
+}
+function makeQ(step,kind){
+  if(kind==="enz"){const pool=[...new Set(ALL.map(s=>s.enz))].filter(e=>e!==step.enz);return {q:`Which enzyme catalyses this step?`,a:step.enz,opts:shuffle([step.enz,...shuffle(pool).slice(0,3)])};}
+  if(kind==="prod"){const a=step.to.map(short).join(" + ");const pool=[...new Set(Object.keys(M).filter(k=>!step.to.includes(k)&&!step.from.includes(k)).map(short))];
+    if(step.id==="ald")pool.push("Two Glyceraldehyde-3-phosphate","Fructose-6-phosphate + Pi");
+    return {q:`What is the product?`,a,opts:shuffle([a,...shuffle(pool).slice(0,3)])};}
+  if(kind==="cof"){const pool=[...new Set(ALL.map(s=>s.cof))].filter(c=>c!==step.cof);return {q:`Which cofactor change happens in this step?`,a:step.cof,opts:shuffle([step.cof,...shuffle(pool).slice(0,3)])};}
+  if(kind==="fact"){const pool=ALL.filter(s=>s.id!==step.id).map(s=>s.fact);return {q:`Which statement is true of <i>this</i> step?`,a:step.fact,opts:shuffle([step.fact,...shuffle(pool).slice(0,3)])};}
+}
+function ledgerHTML(){
+  const l=B.led;
+  return `<div class="ledger">
+   <div class="led" id="l-inv"><b>${l.inv}</b><small>ATP invested</small></div>
+   <div class="led" id="l-atp"><b>${l.atp}</b><small>ATP made (glycolysis)</small></div>
+   <div class="led" id="l-gtp"><b>${l.gtp}</b><small>GTP/ATP (TCA)</small></div>
+   <div class="led" id="l-nadh"><b>${l.nadh}</b><small>NADH</small></div>
+   <div class="led" id="l-fadh2"><b>${l.fadh2}</b><small>FADH₂</small></div>
+   <div class="led" id="l-co2"><b>${l.co2}</b><small>CO₂ released</small></div></div>`;
+}
+function carbons(n,co2){return `<span class="carbons">${"<i></i>".repeat(n)}${"<i class='co2'></i>".repeat(co2||0)}</span>`;}
+function renderStep(){
+  const step=STEPS[B.i], kinds=B.L.qs;
+  if(!B.cur){B.cur=makeQ(step,kinds[B.qi]);B.tries=0;B.hinted=false;}
+  const q=B.cur;
+  const col=STCOL[step.st];
+  const fromHTML=step.from.map(m=>`<span class="mol">${esc(M[m].n)}<small>${M[m].c} carbons</small>${carbons(M[m].c)}</span>`).join(" + ");
+  const showTo=B.qi>kinds.indexOf("prod")||!kinds.includes("prod");
+  const toHTML=showTo?step.to.map(m=>`<span class="mol">${esc(M[m].n)}<small>${M[m].c} carbons</small>${carbons(M[m].c)}</span>`).join(" + "):`<span class="mol">?<small>product</small></span>`;
+  $("screen").innerHTML=`<div class="ws"><div class="panel mapwrap" id="mapbox">${mapSVG({done:B.done,cur:step.id,clickable:false})}</div>
+   <div style="display:flex;flex-direction:column;gap:14px">
+   <div class="panel">
+     <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+       <div><span class="stagechip" style="background:${col}">${esc(step.st)}</span> <span class="muted" style="font-size:13px">Step ${B.i+1} of ${STEPS.length} · ${esc(step.loc)}${step.mult===2?" · happens ×2 per glucose":""}</span></div>
+       <div style="display:flex;gap:6px"><button class="btn small" id="hint">💡 Hint (−10)</button><button class="btn small" id="quit">◀ Levels</button></div></div>
+     <div class="progress"><i style="width:${100*B.i/STEPS.length}%"></i></div>
+     <div class="reaction">${fromHTML} <span style="font-size:22px;color:${col}">${step.irr?"⟶":"⇌"}</span> ${toHTML}</div>
+     <div class="q">${q.q}</div>
+     <div class="opts">${q.opts.map(o=>`<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+     <div id="fb"></div>
+   </div>
+   <div class="panel"><h3 style="margin-top:0">Energy ledger · per glucose</h3>${ledgerHTML()}
+     <div class="muted" style="font-size:12.5px;margin-top:8px">Points: <b style="color:var(--text)">${B.pts}</b> / ${B.max} so far · ${B.L.name}</div></div>
+   </div></div>`;
+  $("quit").onclick=buildHome;
+  $("hint").onclick=()=>{
+    if(B.hinted)return; B.hinted=true;
+    const wrong=[...document.querySelectorAll(".opt")].filter(b=>b.dataset.o!==q.a&&!b.disabled);
+    shuffle(wrong).slice(0,2).forEach(b=>{b.disabled=true;b.style.opacity=".35";});
+    toast("Two wrong answers removed (−10)");
+  };
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(b));
+  if(PHONE()){} else { const g=document.querySelector('#map [data-step="'+step.id+'"]'); if(g&&$("mapbox")){const y=POS[step.from[0]][1]/1040*$("map").getBoundingClientRect().height;$("mapbox").scrollTop=Math.max(0,y-200);} }
+}
+function answer(b){
+  const q=B.cur, step=STEPS[B.i], kinds=B.L.qs;
+  if(b.dataset.o!==q.a){
+    B.tries++; b.disabled=true; b.classList.add("wrong");
+    $("fb").innerHTML=`<div class="note bad">Not quite. Try again (−10 from this question).</div>`; return;
+  }
+  const gain=Math.max(0,10-10*B.tries-(B.hinted?10:0)); B.pts+=gain; B.max+=10;
+  document.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.o===q.a)x.classList.add("right");});
+  const last=B.qi+1>=kinds.length;
+  let extra="";
+  if(last){
+    B.done.add(step.id);
+    for(const [k,v] of Object.entries(step.led))B.led[k]+=v*step.mult;
+    const gained=Object.entries(step.led).map(([k,v])=>`${k==="inv"?"−":"+"}${v*step.mult} ${({inv:"ATP",atp:"ATP",nadh:"NADH",fadh2:"FADH₂",gtp:"GTP",co2:"CO₂"})[k]}`).join(", ");
+    extra=`<div style="margin-top:6px"><b>${esc(step.enz)}</b> · genes: ${step.genes.map(g=>`<span class="gene">${g}</span>`).join("")}</div>
+      <div style="margin-top:4px">${esc(step.cof)}${gained?` → ledger ${gained} per glucose`:""}.</div>
+      <div class="muted" style="margin-top:4px">${esc(step.fact)}. ${esc(step.more)}</div>`;
+  }
+  $("fb").innerHTML=`<div class="note good"><b>Correct! +${gain}</b>${extra}<p style="margin:8px 0 0"><button class="btn primary" id="nx">${last?(B.i+1<STEPS.length?"Next step ▶":"Final energy check ▶"):"Next question ▶"}</button></p></div>`;
+  if(last){ $("mapbox").innerHTML=mapSVG({done:B.done,cur:null,clickable:false}); Object.keys(step.led).forEach(k=>{const e=$("l-"+k);if(e){e.querySelector("b").textContent=B.led[k];e.classList.add("flash");}}); }
+  $("nx").onclick=()=>{B.cur=null; if(!last){B.qi++;renderStep();return;} B.qi=0;B.i++; if(B.i<STEPS.length)renderStep(); else finalQuiz();};
+  if(PHONE())$("fb").scrollIntoView({behavior:"smooth",block:"center"});
+}
+const FINAL=[
+ {q:"Net ATP from glycolysis alone (per glucose)?",a:"2",o:["2","4","0","36"],ex:"4 ATP made (2 at PGK, 2 at pyruvate kinase) minus 2 invested (hexokinase, PFK-1) = 2 net."},
+ {q:"Total NADH made per glucose (glycolysis + PDH + 2 turns of the TCA cycle)?",a:"10",o:["10","8","6","12"],ex:"2 (GAPDH) + 2 (PDH) + 6 (IDH, α-KG DH, MDH ×2) = 10."},
+ {q:"Total FADH₂ per glucose?",a:"2",o:["2","1","4","0"],ex:"One per turn at succinate dehydrogenase; two turns per glucose."},
+ {q:"How many CO₂ are released per glucose, and from which steps?",a:"6: 2 at PDH and 4 in the TCA cycle (IDH, α-KG DH)",o:["6: 2 at PDH and 4 in the TCA cycle (IDH, α-KG DH)","2: both at PDH","4: all in glycolysis","6: all at citrate synthase"],ex:"All 6 carbons of glucose leave as CO₂: 2 at pyruvate dehydrogenase, 4 at isocitrate and α-ketoglutarate dehydrogenase."},
+ {q:"With oxidative phosphorylation (~2.5 ATP/NADH, ~1.5 ATP/FADH₂), roughly how much ATP does one glucose yield in total?",a:"About 30–32 ATP",o:["About 30–32 ATP","About 2 ATP","About 12 ATP","About 100 ATP"],ex:"4 (substrate level, incl. 2 GTP) + 10 NADH × 2.5 + 2 FADH₂ × 1.5 ≈ 32. It is ~30 if cytosolic NADH enters via the glycerol-phosphate shuttle. Older textbooks quote 36–38."},
+];
+function finalQuiz(){
+  B.fi=B.fi||0; const f=FINAL[B.fi];
+  $("screen").innerHTML=`<div class="ws"><div class="panel mapwrap">${mapSVG({done:B.done,clickable:false})}</div>
+   <div style="display:flex;flex-direction:column;gap:14px"><div class="panel">
+    <span class="stagechip" style="background:var(--accent)">Energy check ${B.fi+1}/${FINAL.length}</span>
+    <div class="q" style="margin-top:10px">${esc(f.q)}</div>
+    <div class="opts">${shuffle(f.o.slice()).map(o=>`<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div><div id="fb"></div></div>
+    <div class="panel"><h3 style="margin-top:0">Your ledger</h3>${ledgerHTML()}</div></div></div>`;
+  let tries=0;
+  document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    if(b.dataset.o!==f.a){tries++;b.disabled=true;b.classList.add("wrong");return;}
+    const g=Math.max(0,10-10*tries);B.pts+=g;B.max+=10;
+    document.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.o===f.a)x.classList.add("right");});
+    $("fb").innerHTML=`<div class="note good"><b>Correct! +${g}</b><div class="muted" style="margin-top:4px">${esc(f.ex)}</div><p style="margin:8px 0 0"><button class="btn primary" id="nx">${B.fi+1<FINAL.length?"Next ▶":"See results ▶"}</button></p></div>`;
+    $("nx").onclick=()=>{B.fi++; if(B.fi<FINAL.length)finalQuiz(); else runDone();};
+  });
+}
+function runDone(){
+  const pct=Math.round(100*B.pts/B.max);
+  P.runs++; P.score+=B.pts; if(P.best[B.L.id]==null||pct>P.best[B.L.id])P.best[B.L.id]=pct; save(); stats();
+  const stars=Math.round(pct/20);
+  $("screen").innerHTML=`<div class="ws"><div class="panel mapwrap">${mapSVG({})}</div>
+   <div class="panel"><h2>🏁 Glucose fully oxidised!</h2>
+    <p style="font-size:18px">Score: <b>${B.pts}</b> / ${B.max} (${pct}%) <span style="color:var(--accent2);letter-spacing:2px">${"★".repeat(stars)}${"☆".repeat(5-stars)}</span></p>
+    ${ledgerHTML()}
+    <div class="note info"><b>The big picture:</b> one glucose (6 C) becomes 6 CO₂. The energy is captured as <b>4 ATP/GTP</b> by substrate-level phosphorylation and as <b>10 NADH + 2 FADH₂</b>, which the electron transport chain turns into roughly <b>26–28 more ATP</b>. Three steps are the main control points: <b>hexokinase, PFK-1 and pyruvate kinase</b> in glycolysis, plus <b>PDH</b> and <b>IDH</b> at the mitochondrial gate and in the cycle.</div>
+    <p style="margin-top:12px"><button class="btn primary" id="again">Play again</button> <button class="btn" id="det">Solve cancer cases ▶</button> <button class="btn" id="lv">Change level</button></p></div></div>`;
+  $("again").onclick=startRun;$("det").onclick=detectHome;$("lv").onclick=buildHome;
+}
+
+/* ===================== METABOLIC DETECTIVE ===================== */
+function detectHome(){
+  setTab("detect"); stats();
+  $("screen").innerHTML=`<div class="panel"><h2>🕵️ Metabolic Detective</h2>
+   <p class="muted" style="margin-top:0">Real cases from cancer biology and the clinical lab. Read the clues, <b>tap the affected step on the pathway map</b>, then work out what builds up. Each case is worth 20 points (−10 per wrong guess).</p>
+   <div class="cases">${CASES.map(c=>`<button class="case" data-c="${c.id}"><div style="font-size:26px">${c.e}</div><div class="t">${esc(c.t)}</div><div class="muted" style="font-size:13px">${esc(c.story.slice(0,95))}…</div>${P.cases[c.id]!=null?`<div style="color:var(--good);font-size:12.5px">Solved · ${P.cases[c.id]}/20</div>`:""}</button>`).join("")}</div></div>`;
+  document.querySelectorAll(".case").forEach(b=>b.onclick=()=>playCase(b.dataset.c));
+}
+function playCase(id){
+  setTab("detect");
+  const c=CASES.find(x=>x.id===id); let stage=0,pts=20,picked=null;
+  const render=()=>{
+    $("screen").innerHTML=`<div class="ws"><div class="panel mapwrap" id="mapbox">${mapSVG({clickable:stage===0,highlight:stage>0?c.step:null})}</div>
+     <div class="panel"><div class="muted" style="font-size:12.5px">Metabolic Detective</div><h2>${c.e} ${esc(c.t)}</h2>
+      <p style="font-size:15px">${esc(c.story)}</p>
+      ${stage===0?`<div class="q">👉 Tap the step on the map that is affected.</div><div class="muted" style="font-size:13px">Tip: tap an arrow between two metabolites.${PHONE()?" (The map is below.)":""}</div><div id="fb"></div>`:
+      `<div class="note good">✅ <b>${esc(byId[c.step].enz)}</b> (${byId[c.step].genes.map(g=>`<span class="gene">${g}</span>`).join("")})</div>
+       <div class="q" style="margin-top:12px">${esc(c.q2)}</div>
+       <div class="opts" style="grid-template-columns:1fr">${shuffle([c.a2,...c.d2]).map(o=>`<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div><div id="fb"></div>`}
+      <p style="margin-top:12px"><button class="btn small" id="back">◀ All cases</button></p></div></div>`;
+    $("back").onclick=detectHome;
+    if(stage===0) bindMap(sid=>{
+      if(sid===c.step){stage=1;render();if(PHONE())window.scrollTo({top:0,behavior:"smooth"});}
+      else{pts=Math.max(0,pts-10);$("fb").innerHTML=`<div class="note bad">Not that one: that's <b>${esc(byId[sid].enz)}</b> (${esc(short(byId[sid].from[0]))} → ${esc(short(byId[sid].to[0]))}). Think again (−10).</div>`;}
+    });
+    else document.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      if(b.dataset.o!==c.a2){pts=Math.max(0,pts-10);b.disabled=true;b.classList.add("wrong");return;}
+      document.querySelectorAll(".opt").forEach(x=>{x.disabled=true;if(x.dataset.o===c.a2)x.classList.add("right");});
+      const prev=P.cases[c.id]; if(prev==null||pts>prev){P.score+=pts-(prev||0);P.cases[c.id]=pts;} save(); stats();
+      const i=CASES.indexOf(c), next=CASES[i+1];
+      $("fb").innerHTML=`<div class="note good"><b>Case solved! ${pts}/20</b><div style="margin-top:6px">${esc(c.ex)}</div>
+        ${c.refs.length?`<div style="margin-top:6px;font-size:13px">📄 ${c.refs.map(r=>doi(r[1],r[0])).join(" · ")}${c.note?` <span class="muted">(${esc(c.note)})</span>`:""}</div>`:""}
+        <p style="margin:8px 0 0">${next?`<button class="btn primary" id="nx">Next case ▶</button>`:""} <button class="btn" id="all">All cases</button></p></div>`;
+      if(next)$("nx").onclick=()=>playCase(next.id); $("all").onclick=detectHome;
+      if(PHONE())$("fb").scrollIntoView({behavior:"smooth",block:"center"});
+    });
+  };
+  render();
+}
+
+/* ===================== PATHWAY MAP ===================== */
+function mapHome(sel){
+  setTab("map");
+  const s=byId[sel||"pfk"];
+  const ledger=Object.entries(s.led).map(([k,v])=>`${k==="inv"?"−":"+"}${v} ${({inv:"ATP",atp:"ATP",nadh:"NADH",fadh2:"FADH₂",gtp:"GTP",co2:"CO₂"})[k]}`).join(", ");
+  $("screen").innerHTML=`<div class="ws"><div class="panel mapwrap">${mapSVG({highlight:s.id})}</div>
+   <div class="panel detail"><h2>🗺️ Pathway Map</h2><p class="muted" style="margin-top:0">Tap any arrow on the map to see that step.</p>
+    <span class="stagechip" style="background:${STCOL[s.st]}">${esc(s.st)}</span>
+    <h2 style="margin-top:8px">${esc(s.enz)}</h2>
+    <div class="reaction">${s.from.map(m=>`<span class="mol">${esc(M[m].n)}<small>${M[m].c}C</small></span>`).join(" + ")} <span style="font-size:20px">${s.irr?"⟶":"⇌"}</span> ${s.to.map(m=>`<span class="mol">${esc(M[m].n)}<small>${M[m].c}C</small></span>`).join(" + ")}</div>
+    <table><tr><td>Map label</td><td>${({hk:"Hexokinase",gpi:"PGI",pfk:"PFK-1",ald:"Aldolase",tpi:"TPI",gapdh:"GAPDH",pgk:"PGK",pgam:"PGAM",eno:"Enolase",pk:"Pyruvate kinase",pdh:"PDH complex",ldh:"LDH",cs:"CS",aco:"Aconitase",idh:"IDH",ogdh:"α-KGDH",scs:"SCS",sdh:"SDH",fh:"Fumarase",mdh:"MDH"})[s.id]}</td></tr><tr><td>Human genes</td><td>${s.genes.map(g=>`<span class="gene">${g}</span>`).join("")}</td></tr>
+     <tr><td>Cofactors</td><td>${esc(s.cof)}</td></tr>
+     <tr><td>Per glucose</td><td>${s.mult?`happens ×${s.mult}${ledger?` · ${ledger} each time`:""}`:"alternative fate of pyruvate (not in the aerobic total)"}</td></tr>
+     <tr><td>Reversible?</td><td>${s.irr?"<b>No</b>: large negative ΔG, a control point":"Yes (near equilibrium)"}</td></tr>
+     <tr><td>Location</td><td>${esc(s.loc)}</td></tr>
+     <tr><td>Key fact</td><td>${esc(s.fact)}.</td></tr>
+     <tr><td>More</td><td>${esc(s.more)}</td></tr></table>
+    <h3>All steps</h3><div style="display:flex;flex-wrap:wrap;gap:5px">${ALL.map(x=>`<button class="btn small" data-s="${x.id}" style="border-color:${x.id===s.id?"var(--accent)":"var(--line)"}">${esc(x.enz.split(" (")[0].replace(" complex",""))}</button>`).join("")}</div>
+    <div class="note info" style="margin-top:14px">📄 Cancer metabolism background: ${doi("10.1126/science.1160809","Vander Heiden, Cantley & Thompson 2009")} · ${doi("10.1016/j.cell.2011.02.013","Hanahan & Weinberg 2011")}</div>
+   </div></div>`;
+  bindMap(id=>mapHome(id));
+  document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>mapHome(b.dataset.s));
+}
+
+/* ===================== INIT ===================== */
+stats(); buildHome();
+</script>
+</body>
+</html>

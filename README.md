@@ -9,6 +9,7 @@
 | 🧬 [Immune Cell Evolution](games/immune-cell-evolution/) | Hematopoiesis, lineage commitment, PU.1 / GATA3 / BCL11B / T-bet / FOXP3 / RORγt | Live |
 | 🔬 [FlowQuest: Immune & Cancer Cell Detective](games/flowquest/) | Flow cytometry: panels, gating, leukaemia/lymphoma, tumour immunity, CAR-T | Live |
 | 📡 [Signal Relay: Call in the Immune Cells](games/signal-relay/) | Cell-type-specific cytokines, chemokines and ligands; immune-cell recruitment and activation | Live |
+| ⚗️ [Carbon Quest: Glycolysis & the TCA Cycle](games/carbon-quest/) | Glycolysis, PDH, TCA cycle, energy yield, regulation, cancer metabolism | Live |
 | *Your next game* | | Coming soon |
 
 ---
